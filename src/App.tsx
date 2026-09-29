@@ -1,0 +1,246 @@
+import React, { useState, useEffect } from 'react';
+import { Property, PropertyFilters, PropertyType } from './types';
+import { getAllProperties, getPropertyBySlug, getPropertyById } from './data/db';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import { CompareProvider } from './context/CompareContext';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import { AuthModal } from './components/AuthModal';
+import { CompareFloatingBar } from './components/CompareFloatingBar';
+import { PropertyComparisonModal } from './components/PropertyComparisonModal';
+
+import { HomeView } from './views/HomeView';
+import { PropertiesView } from './views/PropertiesView';
+import { PropertyDetailView } from './views/PropertyDetailView';
+import { ListPropertyView } from './views/ListPropertyView';
+import { AdminDashboardView } from './views/AdminDashboardView';
+import { UserDashboardView } from './views/UserDashboardView';
+import { LocationsDirectoryView } from './views/LocationsDirectoryView';
+import { HowItWorksView } from './views/HowItWorksView';
+
+function AppContent() {
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    return window.location.pathname || '/';
+  });
+
+  const [properties, setProperties] = useState<Property[]>(() => getAllProperties());
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const [activeFilters, setActiveFilters] = useState<PropertyFilters>({ sortBy: 'recommended' });
+
+  // Handle browser back/forward and initial path
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname || '/');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Sync route changes
+  const navigate = (path: string) => {
+    window.history.pushState({}, '', path);
+    setCurrentPath(path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Route parser
+  useEffect(() => {
+    setProperties(getAllProperties());
+
+    if (currentPath.startsWith('/property/')) {
+      const slugOrId = currentPath.replace('/property/', '');
+      const prop = getPropertyBySlug(slugOrId) || getPropertyById(slugOrId);
+      if (prop) {
+        setSelectedProperty(prop);
+      }
+    } else {
+      setSelectedProperty(null);
+    }
+  }, [currentPath]);
+
+  // Handlers
+  const handleSelectProperty = (prop: Property) => {
+    setSelectedProperty(prop);
+    navigate(`/property/${prop.slug}`);
+  };
+
+  const handleSearchFromHero = (params: {
+    city?: string;
+    propertyType?: PropertyType | 'All';
+    budgetRange?: string;
+    bhk?: string;
+    searchQuery?: string;
+  }) => {
+    let maxRent: number | undefined = undefined;
+    let minRent: number | undefined = undefined;
+
+    if (params.budgetRange === 'under-15000') {
+      maxRent = 15000;
+    } else if (params.budgetRange === '15000-30000') {
+      minRent = 15000;
+      maxRent = 30000;
+    } else if (params.budgetRange === '30000-60000') {
+      minRent = 30000;
+      maxRent = 60000;
+    } else if (params.budgetRange === '60000-100000') {
+      minRent = 60000;
+      maxRent = 100000;
+    } else if (params.budgetRange === 'above-100000') {
+      minRent = 100000;
+    }
+
+    setActiveFilters({
+      city: params.city || undefined,
+      propertyType: params.propertyType,
+      minRent,
+      maxRent,
+      bhk: params.bhk ? [params.bhk] : undefined,
+      searchQuery: params.searchQuery || params.city || undefined,
+      sortBy: 'recommended'
+    });
+
+    navigate('/properties');
+  };
+
+  const handleSelectCityFromDirectory = (cityName: string) => {
+    setActiveFilters({
+      city: cityName,
+      searchQuery: cityName,
+      sortBy: 'recommended'
+    });
+    navigate('/properties');
+  };
+
+  const handlePropertySubmitted = (newProp: Property) => {
+    setProperties(getAllProperties());
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-zinc-900 selection:bg-[#0F3D2E] selection:text-white font-sans antialiased">
+      {/* Sticky Header Navbar */}
+      <Navbar currentPath={currentPath} navigate={navigate} />
+
+      {/* Main View Router */}
+      <div className="flex-1">
+        {currentPath === '/' && (
+          <HomeView
+            properties={properties}
+            onSelectProperty={handleSelectProperty}
+            navigate={navigate}
+            onSearch={handleSearchFromHero}
+          />
+        )}
+
+        {(currentPath === '/how-it-works' || currentPath === '/work-we-do') && (
+          <HowItWorksView navigate={navigate} />
+        )}
+
+        {currentPath.startsWith('/properties') && (
+          <PropertiesView
+            initialFilters={activeFilters}
+            onSelectProperty={handleSelectProperty}
+            navigate={navigate}
+          />
+        )}
+
+        {currentPath === '/pgs' && (
+          <PropertiesView
+            initialFilters={{ propertyType: 'PG', sortBy: 'recommended' }}
+            onSelectProperty={handleSelectProperty}
+            navigate={navigate}
+          />
+        )}
+
+        {currentPath === '/flats' && (
+          <PropertiesView
+            initialFilters={{ propertyType: 'Flat', sortBy: 'recommended' }}
+            onSelectProperty={handleSelectProperty}
+            navigate={navigate}
+          />
+        )}
+
+        {currentPath === '/favorites' && (
+          <UserDashboardView
+            onSelectProperty={handleSelectProperty}
+            navigate={navigate}
+          />
+        )}
+
+        {currentPath.startsWith('/property/') && (
+          selectedProperty ? (
+            <PropertyDetailView
+              property={selectedProperty}
+              navigate={navigate}
+              onSelectSimilarProperty={handleSelectProperty}
+            />
+          ) : (
+            <div className="max-w-xl mx-auto py-24 text-center px-4">
+              <h2 className="text-xl font-bold text-zinc-900 font-serif">Property Not Found</h2>
+              <p className="text-xs text-zinc-500 mt-2">The requested listing may have been rented or removed.</p>
+              <button
+                onClick={() => navigate('/properties')}
+                className="mt-4 px-4 py-2 bg-[#0F3D2E] text-white text-xs font-semibold rounded-xl"
+              >
+                Back to Properties Catalog
+              </button>
+            </div>
+          )
+        )}
+
+        {currentPath === '/list-property' && (
+          <ListPropertyView
+            navigate={navigate}
+            onSubmittedSuccess={handlePropertySubmitted}
+          />
+        )}
+
+        {currentPath === '/admin' && (
+          <AdminDashboardView
+            onSelectProperty={handleSelectProperty}
+            navigate={navigate}
+          />
+        )}
+
+        {currentPath === '/dashboard' && (
+          <UserDashboardView
+            onSelectProperty={handleSelectProperty}
+            navigate={navigate}
+          />
+        )}
+
+        {currentPath.startsWith('/locations') && (
+          <LocationsDirectoryView
+            onSelectCity={handleSelectCityFromDirectory}
+            navigate={navigate}
+          />
+        )}
+      </div>
+
+      {/* Footer */}
+      <Footer navigate={navigate} />
+
+      {/* Floating Compare Tray */}
+      <CompareFloatingBar />
+
+      {/* Global Modals */}
+      <AuthModal />
+      <PropertyComparisonModal
+        onSelectProperty={handleSelectProperty}
+        navigate={navigate}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <CompareProvider>
+          <AppContent />
+        </CompareProvider>
+      </AuthProvider>
+    </ToastProvider>
+  );
+}

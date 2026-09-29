@@ -1,0 +1,8 @@
+{
+  "name": "Remix LuckProp",
+  "description": "Luckprops: Apne ghar jesa kuch nahi. Discover verified PGs, flats, rooms and rental properties across India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
