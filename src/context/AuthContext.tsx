@@ -14,59 +14,23 @@ interface AuthContextType {
   closeAuthModal: () => void;
 }
 
-const USER_STORAGE_KEY = 'luckprop_current_user_v1';
-
-const DEFAULT_DEMO_USERS: Record<UserRole, UserProfile> = {
-  admin: {
-    id: 'usr-admin-1',
-    name: 'Kabir Varma (Admin)',
-    email: 'admin@luckprop.in',
-    phone: '+91 99101 3875',
-    role: 'admin',
-    city: 'New Delhi',
-    savedPropertyIds: ['prop-1', 'prop-3'],
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80'
-  },
-  dev: {
-    id: 'usr-dev-1',
-    name: 'Akshat Dev Engineer',
-    email: 'akshatjohn82@gmail.com',
-    phone: '+91 99101 3875',
-    role: 'dev',
-    city: 'Bengaluru',
-    savedPropertyIds: ['prop-1', 'prop-2'],
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'
-  },
-  owner: {
-    id: 'usr-owner-1',
-    name: 'Vikramaditya Sharma',
-    email: 'owner@luckprop.in',
-    phone: '+91 98101 44521',
-    role: 'owner',
-    city: 'Noida',
-    savedPropertyIds: ['prop-4'],
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
-  },
-  renter: {
-    id: 'usr-renter-1',
-    name: 'Ananya Deshmukh',
-    email: 'ananya.d@gmail.com',
-    phone: '+91 98200 44219',
-    role: 'renter',
-    city: 'Bangalore',
-    savedPropertyIds: ['prop-1', 'prop-2'],
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80'
-  }
-};
+const USER_STORAGE_KEY = 'luckprop_auth_user_v2';
+const LEGACY_STORAGE_KEY = 'luckprop_current_user_v1';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(() => {
     try {
+      // Purge any legacy demo user data from previous sessions
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
       const stored = localStorage.getItem(USER_STORAGE_KEY);
-      if (stored) return JSON.parse(stored);
-      // Real authentication: new visitors start logged out
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed?.id && !parsed.id.startsWith('usr-renter-1') && !parsed.id.startsWith('usr-owner-1')) {
+          return parsed;
+        }
+      }
       return null;
     } catch {
       return null;
