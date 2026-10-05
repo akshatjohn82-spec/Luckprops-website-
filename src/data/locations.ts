@@ -1,4 +1,4 @@
-import { LocationHierarchy } from '../types';
+import type { LocationHierarchy } from '../types.ts';
 
 export const INDIA_LOCATIONS: LocationHierarchy[] = [
   {

@@ -1,10 +1,15 @@
-import express, { Request, Response } from 'express';
+import dotenv from 'dotenv';
+dotenv.config();
+
+import express from 'express';
+import type { Request, Response } from 'express';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import { SEED_PROPERTIES } from './src/data/properties.ts';
 import { INDIA_LOCATIONS, getAllCities } from './src/data/locations.ts';
-import { 
+import type { 
   Property, 
   PropertyEnquiry, 
   VisitSchedule, 
@@ -17,7 +22,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = process.env.PORT || 3000;
 
 // Lightweight performance & security settings
 app.disable('x-powered-by');
@@ -901,7 +906,7 @@ app.post('/api/location/maps-grounding', async (req: Request, res: Response) => 
       return res.json(defaultGroundedResponse);
     }
 
-    const ai = new GoogleGenAI();
+    const ai = new GoogleGenAI({ apiKey });
     let prompt = `You are a real estate location expert for Luckprops India. Provide a concise, highly factual guide to key transit hubs (Metro, Bus terminus, Railway), supermarkets/groceries, hospitals, parks, and dining options near ${address || locality}, ${locality}, ${city}, India. Give practical commute walking/driving times and highlights for renters.`;
     
     if (category === 'transit') {
@@ -1026,7 +1031,10 @@ app.patch('/api/admin/notifications/:id/read', (req: Request, res: Response) => 
 // ==================== VITE MIDDLEWARE / STATIC FILES ====================
 
 async function startServer() {
-  const isProduction = process.env.NODE_ENV === 'production';
+  const distPath = path.resolve(__dirname, 'dist');
+  const hasDist = fs.existsSync(path.resolve(distPath, 'index.html'));
+  const isDevScript = process.env.npm_lifecycle_event === 'dev';
+  const isProduction = process.env.NODE_ENV === 'production' || (!isDevScript && hasDist);
 
   if (!isProduction) {
     // Development mode: attach Vite as Express middleware
@@ -1038,16 +1046,23 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     // Production mode: serve built assets from dist directory
-    const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.resolve(distPath, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[LuckProps Full-Stack Server] running on http://0.0.0.0:${PORT} (${isProduction ? 'Production' : 'Development'})`);
-  });
+  const isPipeOrSocket = typeof PORT === 'string' && isNaN(Number(PORT));
+  if (isPipeOrSocket) {
+    app.listen(PORT, () => {
+      console.log(`[LuckProps Full-Stack Server] listening on pipe/socket: ${PORT}`);
+    });
+  } else {
+    const portNumber = Number(PORT) || 3000;
+    app.listen(portNumber, '0.0.0.0', () => {
+      console.log(`[LuckProps Full-Stack Server] running on http://0.0.0.0:${portNumber} (${isProduction ? 'Production' : 'Development'})`);
+    });
+  }
 }
 
 startServer().catch((err) => {

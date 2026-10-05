@@ -1,4 +1,4 @@
-import { Property } from '../types';
+import type { Property } from '../types.ts';
 
 export const SEED_PROPERTIES: Property[] = [
   {
