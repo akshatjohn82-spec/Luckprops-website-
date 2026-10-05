@@ -238,11 +238,24 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                           navigate('/dashboard');
                           setIsUserDropdownOpen(false);
                         }}
-                        className="w-full text-left px-4 py-2 text-xs text-zinc-700 hover:bg-zinc-50 flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 text-xs text-zinc-700 hover:bg-zinc-50 flex items-center gap-2 cursor-pointer"
                       >
                         <User className="w-3.5 h-3.5 text-zinc-500" />
-                        My Dashboard & Saved
+                        <span>My Dashboard & Saved</span>
                       </button>
+
+                      {user.role === 'owner' && (
+                        <button
+                          onClick={() => {
+                            navigate('/list-property');
+                            setIsUserDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2 text-xs text-emerald-800 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer font-medium"
+                        >
+                          <PlusCircle className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>List a New Property</span>
+                        </button>
+                      )}
                       
                       {isStaff && (
                         <button
@@ -250,34 +263,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                             navigate('/admin');
                             setIsUserDropdownOpen(false);
                           }}
-                          className="w-full text-left px-4 py-2 text-xs text-emerald-800 font-semibold hover:bg-emerald-50 flex items-center gap-2"
+                          className="w-full text-left px-4 py-2 text-xs text-emerald-800 font-semibold hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
                         >
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                          Admin Requests Portal
+                          <span>Admin Requests Portal</span>
                         </button>
                       )}
-
-                      <div className="px-4 py-1.5 text-[11px] text-zinc-400 uppercase tracking-wider font-semibold">
-                        Account Mode
-                      </div>
-                      <div className="flex px-3 gap-1 pb-1">
-                        {(isStaff 
-                          ? (['renter', 'owner', 'admin', 'dev'] as const)
-                          : (['renter', 'owner'] as const)
-                        ).map(r => (
-                          <button
-                            key={r}
-                            onClick={() => switchRole(r)}
-                            className={`flex-1 py-1 text-[10px] font-semibold rounded-md capitalize transition-colors ${
-                              user.role === r
-                                ? 'bg-[#0F3D2E] text-white'
-                                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
-                            }`}
-                          >
-                            {r === 'renter' ? 'Tenant' : r === 'dev' ? 'Dev' : r}
-                          </button>
-                        ))}
-                      </div>
                     </div>
 
                     <div className="border-t border-zinc-100 pt-1">
