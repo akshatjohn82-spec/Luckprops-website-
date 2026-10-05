@@ -258,10 +258,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                       )}
 
                       <div className="px-4 py-1.5 text-[11px] text-zinc-400 uppercase tracking-wider font-semibold">
-                        Switch Demo Role
+                        Account Mode
                       </div>
                       <div className="flex px-3 gap-1 pb-1">
-                        {(['renter', 'owner', 'admin', 'dev'] as const).map(r => (
+                        {(isStaff 
+                          ? (['renter', 'owner', 'admin', 'dev'] as const)
+                          : (['renter', 'owner'] as const)
+                        ).map(r => (
                           <button
                             key={r}
                             onClick={() => switchRole(r)}
@@ -271,7 +274,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                                 : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
                             }`}
                           >
-                            {r}
+                            {r === 'renter' ? 'Tenant' : r === 'dev' ? 'Dev' : r}
                           </button>
                         ))}
                       </div>
