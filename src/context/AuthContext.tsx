@@ -5,8 +5,8 @@ interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   isStaff: boolean;
-  login: (email: string, role?: UserRole) => void;
-  register: (name: string, email: string, phone: string, role: UserRole) => void;
+  login: (email: string, role?: UserRole, password?: string) => void;
+  register: (name: string, email: string, phone: string, role: UserRole, password?: string) => void;
   logout: () => void;
   switchRole: (role: UserRole) => void;
   isAuthModalOpen: boolean;
@@ -83,30 +83,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user]);
 
-  const login = (email: string, role: UserRole = 'renter') => {
-    const matched = Object.values(DEFAULT_DEMO_USERS).find(u => u.email.toLowerCase() === email.toLowerCase());
+  const login = (email: string, role: UserRole = 'renter', _password?: string) => {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    
+    // Auto-detect admin or dev role from email
+    let resolvedRole = role;
+    if (cleanEmail === 'admin@luckprop.in' || cleanEmail.startsWith('admin@')) {
+      resolvedRole = 'admin';
+    } else if (cleanEmail === 'akshatjohn82@gmail.com' || cleanEmail.includes('dev')) {
+      resolvedRole = 'dev';
+    }
+
+    const matched = Object.values(DEFAULT_DEMO_USERS).find(u => u.email.toLowerCase() === cleanEmail);
     if (matched) {
       setUser(matched);
     } else {
       setUser({
         id: `usr-${Date.now()}`,
         name: email.split('@')[0],
-        email,
+        email: cleanEmail,
         phone: '+91 98765 43210',
-        role,
+        role: resolvedRole,
         savedPropertyIds: ['prop-1']
       });
     }
     setIsAuthModalOpen(false);
   };
 
-  const register = (name: string, email: string, phone: string, role: UserRole) => {
+  const register = (name: string, email: string, phone: string, role: UserRole, _password?: string) => {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    let resolvedRole = role;
+    if (cleanEmail === 'admin@luckprop.in' || cleanEmail.startsWith('admin@')) {
+      resolvedRole = 'admin';
+    } else if (cleanEmail === 'akshatjohn82@gmail.com' || cleanEmail.includes('dev')) {
+      resolvedRole = 'dev';
+    }
+
     const newUser: UserProfile = {
       id: `usr-${Date.now()}`,
       name,
-      email,
+      email: cleanEmail,
       phone,
-      role,
+      role: resolvedRole,
       savedPropertyIds: []
     };
     setUser(newUser);

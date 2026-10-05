@@ -49,7 +49,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onSelectProperty,
   navigate
 }) => {
-  const { user, isStaff, openAuthModal } = useAuth();
+  const { user, isStaff, openAuthModal, switchRole } = useAuth();
   const { showToast } = useToast();
   const [properties, setProperties] = useState<Property[]>(() => getAllProperties());
   const [enquiries, setEnquiries] = useState<PropertyEnquiry[]>(() => getAllEnquiries());
@@ -195,21 +195,55 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </span>
         </div>
 
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => openAuthModal('admin')}
-            className="px-5 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
-          >
-            Sign In with Admin / Dev Account
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="px-4 py-2.5 rounded-xl border border-zinc-300 hover:bg-zinc-100 text-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Return to Homepage
-          </button>
+        <div className="pt-2 max-w-md mx-auto space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                switchRole('admin');
+                showToast('Signed in as Admin', 'Welcome to Admin Requests Portal', 'success');
+              }}
+              className="p-3 bg-[#0F3D2E] hover:bg-[#164E3B] text-white rounded-xl text-left shadow-sm transition-all cursor-pointer"
+            >
+              <div className="text-xs font-bold flex items-center justify-between">
+                <span>Sign In as Admin</span>
+                <span className="text-[10px] bg-emerald-700/80 px-1.5 py-0.5 rounded font-mono">1-Click</span>
+              </div>
+              <p className="text-[11px] text-emerald-200 mt-0.5 truncate">admin@luckprop.in</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                switchRole('dev');
+                showToast('Signed in as Developer', 'Welcome Akshat (Operations & Dev Lead)', 'success');
+              }}
+              className="p-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-left shadow-sm transition-all cursor-pointer"
+            >
+              <div className="text-xs font-bold flex items-center justify-between">
+                <span>Sign In as Dev</span>
+                <span className="text-[10px] bg-blue-700/80 px-1.5 py-0.5 rounded font-mono">1-Click</span>
+              </div>
+              <p className="text-[11px] text-zinc-400 mt-0.5 truncate">akshatjohn82@gmail.com</p>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => openAuthModal('admin')}
+              className="px-4 py-2 rounded-xl border border-zinc-300 hover:bg-zinc-100 text-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Custom Email Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="px-4 py-2 rounded-xl text-zinc-500 hover:text-zinc-800 text-xs font-medium transition-colors cursor-pointer"
+            >
+              Return to Homepage
+            </button>
+          </div>
         </div>
       </div>
     );
