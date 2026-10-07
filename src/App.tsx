@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Property, PropertyFilters, PropertyType } from './types';
 import { getAllProperties, getPropertyBySlug, getPropertyById } from './data/db';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { CompareProvider } from './context/CompareContext';
 import { Navbar } from './components/Navbar';
@@ -20,6 +20,8 @@ import { LocationsDirectoryView } from './views/LocationsDirectoryView';
 import { HowItWorksView } from './views/HowItWorksView';
 
 function AppContent() {
+  const { user, openAuthModal } = useAuth();
+
   const [currentPath, setCurrentPath] = useState<string>(() => {
     return window.location.pathname || '/';
   });
@@ -27,6 +29,20 @@ function AppContent() {
   const [properties, setProperties] = useState<Property[]>(() => getAllProperties());
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [activeFilters, setActiveFilters] = useState<PropertyFilters>({ sortBy: 'recommended' });
+
+  // Automatically open sign in popup whenever a new visitor opens the website
+  useEffect(() => {
+    if (!user) {
+      const hasPrompted = sessionStorage.getItem('luckprops_visitor_prompted');
+      if (!hasPrompted) {
+        sessionStorage.setItem('luckprops_visitor_prompted', 'true');
+        const timer = setTimeout(() => {
+          openAuthModal();
+        }, 800);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [user, openAuthModal]);
 
   // Handle browser back/forward and initial path
   useEffect(() => {

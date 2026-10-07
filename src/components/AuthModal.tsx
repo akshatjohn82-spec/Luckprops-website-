@@ -3,18 +3,32 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { UserRole } from '../types';
 import { LuckpropsLogo } from './LuckpropsLogo';
-import { X, ShieldCheck, User, Building2, Lock, ArrowRight } from 'lucide-react';
+import { 
+  X, 
+  ShieldCheck, 
+  User, 
+  Building2, 
+  Lock, 
+  ArrowRight, 
+  ArrowLeft, 
+  Mail, 
+  KeyRound, 
+  CheckCircle2 
+} from 'lucide-react';
 
 export const AuthModal: React.FC = () => {
   const { isAuthModalOpen, closeAuthModal, login, register } = useAuth();
   const { showToast } = useToast();
 
-  const [mode, setMode] = useState<'signin' | 'register'>('signin');
+  const [mode, setMode] = useState<'signin' | 'register' | 'forgot'>('signin');
   const [role, setRole] = useState<UserRole>('renter');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [isForgotSubmitted, setIsForgotSubmitted] = useState(false);
+  const [isForgotLoading, setIsForgotLoading] = useState(false);
 
   if (!isAuthModalOpen) return null;
 
@@ -38,6 +52,31 @@ export const AuthModal: React.FC = () => {
     showToast('Account created successfully', `Welcome to Luckprops, ${name}!`, 'success');
   };
 
+  const handleForgotPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail) {
+      showToast('Please enter your email address', '', 'warning');
+      return;
+    }
+    setIsForgotLoading(true);
+    setTimeout(() => {
+      setIsForgotLoading(false);
+      setIsForgotSubmitted(true);
+      showToast(
+        'Recovery Link Sent!',
+        `Password reset instructions have been dispatched to ${forgotEmail}.`,
+        'success'
+      );
+    }, 600);
+  };
+
+  const resetModalState = () => {
+    setMode('signin');
+    setIsForgotSubmitted(false);
+    setIsForgotLoading(false);
+    closeAuthModal();
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden">
@@ -48,7 +87,7 @@ export const AuthModal: React.FC = () => {
             <LuckpropsLogo size="sm" showTagline={true} />
           </div>
           <button
-            onClick={closeAuthModal}
+            onClick={resetModalState}
             className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/50 cursor-pointer"
             aria-label="Close modal"
           >
@@ -57,31 +96,129 @@ export const AuthModal: React.FC = () => {
         </div>
 
         <div className="p-6">
-          {/* Tab Selector */}
-          <div className="flex border-b border-zinc-200 mb-5">
-            <button
-              onClick={() => setMode('signin')}
-              className={`flex-1 pb-2.5 text-xs font-bold transition-colors cursor-pointer border-b-2 ${
-                mode === 'signin'
-                  ? 'border-[#0F3D2E] text-[#0F3D2E]'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-800'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              onClick={() => setMode('register')}
-              className={`flex-1 pb-2.5 text-xs font-bold transition-colors cursor-pointer border-b-2 ${
-                mode === 'register'
-                  ? 'border-[#0F3D2E] text-[#0F3D2E]'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-800'
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
+          {/* Tab Selector - Only shown during Sign In & Create Account */}
+          {mode !== 'forgot' ? (
+            <div className="flex border-b border-zinc-200 mb-5">
+              <button
+                onClick={() => setMode('signin')}
+                className={`flex-1 pb-2.5 text-xs font-bold transition-colors cursor-pointer border-b-2 ${
+                  mode === 'signin'
+                    ? 'border-[#0F3D2E] text-[#0F3D2E]'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => setMode('register')}
+                className={`flex-1 pb-2.5 text-xs font-bold transition-colors cursor-pointer border-b-2 ${
+                  mode === 'register'
+                    ? 'border-[#0F3D2E] text-[#0F3D2E]'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-zinc-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signin');
+                  setIsForgotSubmitted(false);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#0F3D2E] transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Sign In</span>
+              </button>
+              <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded-md">
+                Password Recovery
+              </span>
+            </div>
+          )}
 
-          {mode === 'signin' ? (
+          {mode === 'forgot' ? (
+            <div className="space-y-4">
+              <div className="text-center pt-1">
+                <div className="w-12 h-12 rounded-full bg-emerald-100/80 text-[#0F3D2E] flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
+                  <KeyRound className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-bold text-zinc-900 font-serif">Forgot Your Password?</h3>
+                <p className="text-xs text-zinc-600 mt-1 max-w-xs mx-auto leading-relaxed">
+                  Enter the email associated with your Luckprops account and we'll dispatch a secure recovery link.
+                </p>
+              </div>
+
+              {!isForgotSubmitted ? (
+                <form onSubmit={handleForgotPassword} className="space-y-4 pt-1">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1">Account Email Address *</label>
+                    <div className="relative">
+                      <input
+                        type="email"
+                        required
+                        value={forgotEmail}
+                        onChange={(e) => setForgotEmail(e.target.value)}
+                        className="w-full pl-9 pr-3.5 py-2.5 bg-white border border-zinc-300 rounded-xl text-xs font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:ring-1 focus:ring-[#0F3D2E]"
+                        placeholder="e.g. yourname@gmail.com"
+                      />
+                      <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isForgotLoading}
+                    className="w-full py-3 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] disabled:opacity-70 text-white text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    {isForgotLoading ? (
+                      <span>Sending Recovery Link...</span>
+                    ) : (
+                      <>
+                        <span>Send Password Reset Link</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              ) : (
+                <div className="p-4 bg-emerald-50/70 border border-emerald-200/90 rounded-xl space-y-3 text-center animate-in fade-in">
+                  <div className="w-10 h-10 rounded-full bg-emerald-200/80 text-emerald-800 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-zinc-900">Recovery Link Dispatched!</p>
+                    <p className="text-[11px] text-zinc-600 mt-1 leading-relaxed">
+                      We've sent password reset instructions to{' '}
+                      <strong className="text-emerald-950 font-semibold">{forgotEmail}</strong>. 
+                      Please check your inbox and spam folder to create a new password.
+                    </p>
+                  </div>
+                  <div className="pt-2 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('signin');
+                        setIsForgotSubmitted(false);
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-[#0F3D2E] text-white text-xs font-semibold hover:bg-[#164E3B] transition-colors cursor-pointer shadow-xs"
+                    >
+                      Return to Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      className="text-[11px] text-zinc-500 hover:text-zinc-800 underline cursor-pointer"
+                    >
+                      Didn't receive email? Resend link
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : mode === 'signin' ? (
             <form onSubmit={handleSignIn} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">Email Address *</label>
@@ -96,7 +233,20 @@ export const AuthModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Password</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-zinc-700">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotEmail(email || '');
+                      setIsForgotSubmitted(false);
+                      setMode('forgot');
+                    }}
+                    className="text-[11px] font-semibold text-[#0F3D2E] hover:underline cursor-pointer"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
                 <div className="relative">
                   <input
                     type="password"

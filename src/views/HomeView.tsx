@@ -124,6 +124,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* Editorial Headline */}
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold font-serif tracking-tight text-zinc-950 max-w-4xl mx-auto leading-[1.12]">
+            <span className="sr-only">Luckprops: </span>
             Apne ghar jesa <br className="hidden sm:inline" />
             kuch <span className="italic font-serif text-[#0F3D2E]">nahi.</span>
           </h1>

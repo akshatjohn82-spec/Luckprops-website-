@@ -586,7 +586,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
               </button>
 
               <button
-                id="cta-contact-owner-btn"
+                id="cta-contact-us-btn"
                 onClick={() => setIsContactModalOpen(true)}
                 className="w-full py-3 rounded-xl border border-emerald-700/30 hover:border-emerald-700/60 bg-emerald-50/50 text-[#0F3D2E] text-xs font-bold hover:bg-emerald-50 flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >

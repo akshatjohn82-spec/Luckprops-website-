@@ -239,3 +239,5 @@ export const ContactOwnerModal: React.FC<ContactOwnerModalProps> = ({
     </div>
   );
 };
+
+export const ContactUsModal = ContactOwnerModal;
