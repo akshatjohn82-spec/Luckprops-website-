@@ -18,6 +18,7 @@ import { AdminDashboardView } from './views/AdminDashboardView';
 import { UserDashboardView } from './views/UserDashboardView';
 import { LocationsDirectoryView } from './views/LocationsDirectoryView';
 import { HowItWorksView } from './views/HowItWorksView';
+import { DeveloperPortalView } from './views/DeveloperPortalView';
 
 function AppContent() {
   const { user, openAuthModal } = useAuth();
@@ -30,9 +31,10 @@ function AppContent() {
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [activeFilters, setActiveFilters] = useState<PropertyFilters>({ sortBy: 'recommended' });
 
-  // Automatically open sign in popup whenever a new visitor opens the website
+  // Automatically open sign in popup whenever a new visitor opens the public website
   useEffect(() => {
-    if (!user) {
+    const isDevRoute = currentPath === '/developer-login' || currentPath === '/developer-portal';
+    if (!user && !isDevRoute) {
       const hasPrompted = sessionStorage.getItem('luckprops_visitor_prompted');
       if (!hasPrompted) {
         sessionStorage.setItem('luckprops_visitor_prompted', 'true');
@@ -42,7 +44,7 @@ function AppContent() {
         return () => clearTimeout(timer);
       }
     }
-  }, [user, openAuthModal]);
+  }, [user, openAuthModal, currentPath]);
 
   // Handle browser back/forward and initial path
   useEffect(() => {
@@ -128,9 +130,16 @@ function AppContent() {
     navigate('/properties');
   };
 
-  const handlePropertySubmitted = (newProp: Property) => {
+  const handlePropertySubmitted = (_newProp: Property) => {
     setProperties(getAllProperties());
   };
+
+  const isDeveloperRoute = currentPath === '/developer-login' || currentPath === '/developer-portal';
+
+  // Dedicated private developer authentication & management portal
+  if (isDeveloperRoute) {
+    return <DeveloperPortalView navigate={navigate} />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-zinc-900 selection:bg-[#0F3D2E] selection:text-white font-sans antialiased">

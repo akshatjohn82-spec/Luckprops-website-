@@ -18,16 +18,31 @@ import type {
   WorkServiceType 
 } from './src/types.ts';
 
+import cookieParser from 'cookie-parser';
+import {
+  initializeDeveloperCredentials,
+  handleDeveloperLogin,
+  handleDeveloperSessionCheck,
+  handleDeveloperLogout,
+  requireDeveloperAuth,
+  getSecurityAuditData,
+  clearFailedLoginAlerts
+} from './server/devAuth.ts';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Initialize secure developer authentication credentials
+initializeDeveloperCredentials();
+
 // Lightweight performance & security settings
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(cookieParser());
 
 // Smooth CORS & caching headers for snappy client responsiveness
 app.use((req: Request, res: Response, next) => {
@@ -1027,6 +1042,40 @@ app.patch('/api/admin/notifications/:id/read', (req: Request, res: Response) => 
   res.json({ success: true, notification: notif });
 });
 
+// ==================== PRIVATE DEVELOPER AUTHENTICATION PORTAL ====================
+
+// Public dev login endpoint (rate-limited, generic error responses, sets HttpOnly cookie)
+app.post('/api/dev/login', handleDeveloperLogin);
+
+// Current developer session check & security alerts
+app.get('/api/dev/session', handleDeveloperSessionCheck);
+
+// Developer logout endpoint (revokes session token & clears cookie)
+app.post('/api/dev/logout', handleDeveloperLogout);
+
+// Protected Developer-Only System & Security Audit endpoint
+app.get('/api/dev/security-audit', requireDeveloperAuth, (_req: Request, res: Response) => {
+  res.json({
+    success: true,
+    audit: getSecurityAuditData(),
+    serverMetrics: {
+      uptimeSeconds: Math.floor(process.uptime()),
+      memoryUsage: process.memoryUsage(),
+      nodeVersion: process.version,
+      propertiesCount: propertiesStore.length,
+      enquiriesCount: enquiriesStore.length,
+      visitsCount: visitsStore.length,
+      workRequestsCount: workRequestsStore.length,
+      adminNotificationsCount: adminNotificationsStore.length
+    }
+  });
+});
+
+// Protected Developer-Only clear failed login alerts
+app.post('/api/dev/clear-failed-alerts', requireDeveloperAuth, (_req: Request, res: Response) => {
+  clearFailedLoginAlerts();
+  res.json({ success: true, message: 'Failed login attempt alerts cleared.' });
+});
 
 // ==================== VITE MIDDLEWARE / STATIC FILES ====================
 

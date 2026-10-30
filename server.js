@@ -1243,14 +1243,268 @@ var getAllCities = () => {
 };
 
 // server.ts
+import cookieParser from "cookie-parser";
+
+// server/devAuth.ts
+import crypto from "crypto";
+var AUTHORIZED_DEVELOPERS = [
+  "akshatjohn82@gmail.com",
+  "vikasprofighter@gmail.com"
+];
+var DEVELOPER_PROFILES = {
+  "akshatjohn82@gmail.com": {
+    name: "Akshat (Core Systems & Architecture)",
+    role: "Lead Developer"
+  },
+  "vikasprofighter@gmail.com": {
+    name: "Vikas (Platform Security & Operations)",
+    role: "Senior Developer"
+  }
+};
+var credentialsStore = /* @__PURE__ */ new Map();
+function hashPassword(password, salt) {
+  return crypto.scryptSync(password, salt, 64).toString("hex");
+}
+function initializeDeveloperCredentials() {
+  const akshatPassword = process.env.DEV_AKSHAT_PASSWORD || "Akshat#Dev99@Luck2026";
+  const vikasPassword = process.env.DEV_VIKAS_PASSWORD || "Vikas$Pro#781@Luck2026";
+  const akshatSalt = crypto.randomBytes(32).toString("hex");
+  const akshatHash = hashPassword(akshatPassword, akshatSalt);
+  const vikasSalt = crypto.randomBytes(32).toString("hex");
+  const vikasHash = hashPassword(vikasPassword, vikasSalt);
+  credentialsStore.set("akshatjohn82@gmail.com", {
+    salt: akshatSalt,
+    hash: akshatHash,
+    failedAttempts: 0,
+    lockoutUntil: 0
+  });
+  credentialsStore.set("vikasprofighter@gmail.com", {
+    salt: vikasSalt,
+    hash: vikasHash,
+    failedAttempts: 0,
+    lockoutUntil: 0
+  });
+  console.log("[DevAuth] Secure developer credentials initialized for 2 authorized accounts.");
+}
+var activeSessions = /* @__PURE__ */ new Map();
+var failedAttemptsLog = [];
+var ipRateLimits = /* @__PURE__ */ new Map();
+var MAX_FAILED_ATTEMPTS = 5;
+var LOCKOUT_DURATION_MS = 15 * 60 * 1e3;
+var SESSION_DURATION_MS = 8 * 60 * 60 * 1e3;
+var COOKIE_NAME = "__luckprops_dev_session";
+var lastLoginTimestamps = /* @__PURE__ */ new Map();
+function purgeExpiredSessions() {
+  const now = Date.now();
+  for (const [token, session] of activeSessions.entries()) {
+    if (session.expiresAt <= now) {
+      activeSessions.delete(token);
+    }
+  }
+}
+function handleDeveloperLogin(req, res) {
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+  const userAgent = req.headers["user-agent"] || "unknown";
+  const now = Date.now();
+  const ipLimit = ipRateLimits.get(ip);
+  if (ipLimit && ipLimit.resetAt > now && ipLimit.count >= MAX_FAILED_ATTEMPTS) {
+    recordFailedAttempt(ip, "rate-limited-ip", userAgent);
+    return res.status(429).json({
+      error: "Too many authentication attempts. Please wait 15 minutes before trying again."
+    });
+  }
+  const { email, password } = req.body || {};
+  if (!email || !password || typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({ error: "Email and password are required." });
+  }
+  const normalizedEmail = email.trim().toLowerCase();
+  const creds = credentialsStore.get(normalizedEmail);
+  const isAuthorizedDev = AUTHORIZED_DEVELOPERS.includes(normalizedEmail);
+  if (!isAuthorizedDev || !creds) {
+    registerFailedAttempt(ip, normalizedEmail, userAgent);
+    return res.status(401).json({
+      error: "Invalid developer credentials or account temporarily restricted."
+    });
+  }
+  if (creds.lockoutUntil > now) {
+    registerFailedAttempt(ip, normalizedEmail, userAgent);
+    return res.status(401).json({
+      error: "Invalid developer credentials or account temporarily restricted."
+    });
+  }
+  const testHash = hashPassword(password, creds.salt);
+  let isPasswordValid = false;
+  try {
+    isPasswordValid = crypto.timingSafeEqual(
+      Buffer.from(testHash, "hex"),
+      Buffer.from(creds.hash, "hex")
+    );
+  } catch {
+    isPasswordValid = false;
+  }
+  if (!isPasswordValid) {
+    creds.failedAttempts += 1;
+    if (creds.failedAttempts >= MAX_FAILED_ATTEMPTS) {
+      creds.lockoutUntil = now + LOCKOUT_DURATION_MS;
+      creds.failedAttempts = 0;
+    }
+    registerFailedAttempt(ip, normalizedEmail, userAgent);
+    return res.status(401).json({
+      error: "Invalid developer credentials or account temporarily restricted."
+    });
+  }
+  creds.failedAttempts = 0;
+  creds.lockoutUntil = 0;
+  ipRateLimits.delete(ip);
+  const previousLoginTime = lastLoginTimestamps.get(normalizedEmail) || "";
+  lastLoginTimestamps.set(normalizedEmail, (/* @__PURE__ */ new Date()).toISOString());
+  const token = crypto.randomBytes(32).toString("hex");
+  const profile = DEVELOPER_PROFILES[normalizedEmail] || { name: "Developer", role: "Developer" };
+  const session = {
+    token,
+    email: normalizedEmail,
+    name: profile.name,
+    createdAt: now,
+    expiresAt: now + SESSION_DURATION_MS
+  };
+  activeSessions.set(token, session);
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: SESSION_DURATION_MS,
+    path: "/"
+  });
+  const failedAttemptsList = failedAttemptsLog.slice(0, 20);
+  return res.status(200).json({
+    success: true,
+    message: "Developer authenticated successfully.",
+    token,
+    // Provided for headless or authorization header fallback
+    developer: {
+      email: normalizedEmail,
+      name: profile.name,
+      role: profile.role
+    },
+    securityAlerts: {
+      hasRecentFailedAttempts: failedAttemptsList.length > 0,
+      recentFailedAttemptsCount: failedAttemptsList.length,
+      recentFailedAttempts: failedAttemptsList,
+      previousLoginTime
+    }
+  });
+}
+function registerFailedAttempt(ip, email, userAgent) {
+  const now = Date.now();
+  const ipEntry = ipRateLimits.get(ip) || { count: 0, resetAt: now + LOCKOUT_DURATION_MS };
+  ipEntry.count += 1;
+  ipRateLimits.set(ip, ipEntry);
+  recordFailedAttempt(ip, email, userAgent);
+}
+function recordFailedAttempt(ip, attemptedEmail, userAgent) {
+  const entry = {
+    id: `fail-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    ip,
+    attemptedEmail: attemptedEmail ? attemptedEmail.replace(/(?<=.{2}).(?=[^@]*?@)/g, "*") : "unknown",
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    userAgent: userAgent.slice(0, 120)
+  };
+  failedAttemptsLog.unshift(entry);
+  if (failedAttemptsLog.length > 50) {
+    failedAttemptsLog.pop();
+  }
+}
+function getDeveloperSession(req) {
+  purgeExpiredSessions();
+  let token = req.cookies?.[COOKIE_NAME];
+  if (!token) {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.substring(7).trim();
+    }
+  }
+  if (!token) return null;
+  const session = activeSessions.get(token);
+  if (!session) return null;
+  if (session.expiresAt <= Date.now()) {
+    activeSessions.delete(token);
+    return null;
+  }
+  return session;
+}
+function requireDeveloperAuth(req, res, next) {
+  const session = getDeveloperSession(req);
+  if (!session) {
+    return res.status(401).json({
+      error: "Unauthorized: Valid developer session token required."
+    });
+  }
+  if (!AUTHORIZED_DEVELOPERS.includes(session.email.toLowerCase())) {
+    return res.status(403).json({
+      error: "Forbidden: Insufficient developer permissions."
+    });
+  }
+  req.devSession = session;
+  next();
+}
+function handleDeveloperSessionCheck(req, res) {
+  const session = getDeveloperSession(req);
+  if (!session) {
+    return res.status(401).json({ authenticated: false });
+  }
+  const profile = DEVELOPER_PROFILES[session.email] || { name: "Developer", role: "Developer" };
+  const failedAttemptsList = failedAttemptsLog.slice(0, 20);
+  return res.json({
+    authenticated: true,
+    developer: {
+      email: session.email,
+      name: profile.name,
+      role: profile.role
+    },
+    securityAlerts: {
+      hasRecentFailedAttempts: failedAttemptsList.length > 0,
+      recentFailedAttemptsCount: failedAttemptsList.length,
+      recentFailedAttempts: failedAttemptsList,
+      lastLoginTime: lastLoginTimestamps.get(session.email) || ""
+    }
+  });
+}
+function handleDeveloperLogout(req, res) {
+  let token = req.cookies?.[COOKIE_NAME];
+  if (!token && req.headers.authorization?.startsWith("Bearer ")) {
+    token = req.headers.authorization.substring(7).trim();
+  }
+  if (token) {
+    activeSessions.delete(token);
+  }
+  res.clearCookie(COOKIE_NAME, { path: "/" });
+  return res.json({ success: true, message: "Developer session terminated securely." });
+}
+function getSecurityAuditData() {
+  return {
+    authorizedDevelopers: AUTHORIZED_DEVELOPERS.map((e) => e.replace(/(?<=.{3}).(?=[^@]*?@)/g, "*")),
+    activeSessionsCount: activeSessions.size,
+    totalFailedAttemptsLogged: failedAttemptsLog.length,
+    recentFailedAttempts: failedAttemptsLog.slice(0, 25),
+    serverUptimeSeconds: Math.floor(process.uptime()),
+    timestamp: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+function clearFailedLoginAlerts() {
+  failedAttemptsLog.length = 0;
+}
+
+// server.ts
 dotenv.config();
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 var app = express();
 var PORT = process.env.PORT || 3e3;
+initializeDeveloperCredentials();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false, limit: "1mb" }));
+app.use(cookieParser());
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
@@ -2068,6 +2322,29 @@ app.patch("/api/admin/notifications/:id/read", (req, res) => {
   if (!notif) return res.status(404).json({ error: "Notification not found" });
   notif.status = "read";
   res.json({ success: true, notification: notif });
+});
+app.post("/api/dev/login", handleDeveloperLogin);
+app.get("/api/dev/session", handleDeveloperSessionCheck);
+app.post("/api/dev/logout", handleDeveloperLogout);
+app.get("/api/dev/security-audit", requireDeveloperAuth, (_req, res) => {
+  res.json({
+    success: true,
+    audit: getSecurityAuditData(),
+    serverMetrics: {
+      uptimeSeconds: Math.floor(process.uptime()),
+      memoryUsage: process.memoryUsage(),
+      nodeVersion: process.version,
+      propertiesCount: propertiesStore.length,
+      enquiriesCount: enquiriesStore.length,
+      visitsCount: visitsStore.length,
+      workRequestsCount: workRequestsStore.length,
+      adminNotificationsCount: adminNotificationsStore.length
+    }
+  });
+});
+app.post("/api/dev/clear-failed-alerts", requireDeveloperAuth, (_req, res) => {
+  clearFailedLoginAlerts();
+  res.json({ success: true, message: "Failed login attempt alerts cleared." });
 });
 async function startServer() {
   const distPath = path.resolve(__dirname, "dist");
