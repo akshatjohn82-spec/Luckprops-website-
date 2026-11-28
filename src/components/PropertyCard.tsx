@@ -215,11 +215,11 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           </div>
         </div>
 
-        {/* Footer Meta: Zero Brokerage / Verified Owner */}
+        {/* Footer Meta: Direct Owner / Verified */}
         <div className="mt-3.5 pt-3 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-500">
           <div className="flex items-center gap-1 text-emerald-800 font-medium">
             <Sparkles className="w-3 h-3" />
-            <span>{property.brokerage === 0 ? 'Zero Brokerage' : 'Standard Brokerage'}</span>
+            <span>{property.brokerage === 0 ? 'Direct Owner Listing' : 'Standard Listing'}</span>
           </div>
           <span className="text-zinc-500 hover:text-zinc-900 font-medium group-hover:translate-x-0.5 transition-transform">
             View details →

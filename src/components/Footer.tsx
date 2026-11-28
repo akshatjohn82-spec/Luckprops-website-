@@ -45,7 +45,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                 <span>100% Verified Listings</span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400 text-xs font-medium">
-                <span>Zero Brokerage Options</span>
+                <span>Direct Owner Options</span>
               </div>
             </div>
 
@@ -156,7 +156,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               </li>
               <li>
                 <button onClick={() => navigate('/about')} className="hover:text-white transition-colors cursor-pointer">
-                  Zero Brokerage Policy
+                  Transparent Pricing Policy
                 </button>
               </li>
               <li>

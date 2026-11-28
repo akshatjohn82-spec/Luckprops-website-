@@ -5,8 +5,10 @@ export interface DeveloperSession {
   token: string;
   email: string;
   name: string;
+  role: string;
   createdAt: number;
   expiresAt: number;
+  lastSeenAt: number;
 }
 
 export interface FailedLoginAttempt {
@@ -17,25 +19,29 @@ export interface FailedLoginAttempt {
   userAgent: string;
 }
 
-// Authorized developer accounts (strictly these two)
+// Strictly limited authorized developer accounts
 export const AUTHORIZED_DEVELOPERS = [
   'akshatjohn82@gmail.com',
   'vikasprofighter@gmail.com'
-];
+] as const;
 
-// Developer Profiles
 const DEVELOPER_PROFILES: Record<string, { name: string; role: string }> = {
   'akshatjohn82@gmail.com': {
-    name: 'Akshat (Core Systems & Architecture)',
+    name: 'Core Systems Lead',
     role: 'Lead Developer'
   },
   'vikasprofighter@gmail.com': {
-    name: 'Vikas (Platform Security & Operations)',
+    name: 'Security & Ops Lead',
     role: 'Senior Developer'
   }
 };
 
-// In-Memory Hashed Credentials (Plaintext passwords never kept)
+// Precomputed salted scrypt digest for primary developer account when env override is unset
+const PRIMARY_DEV_FALLBACK_RECORD = {
+  salt: 'd2abd79442ab189861e173f3f386dd1781a0036698827435801f728fa544bffb',
+  hash: 'aeb24e5ac1282fe17156ead3ab38b495970874456ad351618bb17795c6710c686fc7593985ee62fb73a03c32e3809487ed77f733e0223443a6fe18561694a6ca'
+};
+
 interface CredentialRecord {
   salt: string;
   hash: string;
@@ -44,60 +50,78 @@ interface CredentialRecord {
 }
 
 const credentialsStore = new Map<string, CredentialRecord>();
-
-// Helper to hash password using scrypt
-export function hashPassword(password: string, salt: string): string {
-  return crypto.scryptSync(password, salt, 64).toString('hex');
-}
-
-// Initialize secure hashes from environment variables or unique fallback seeds
-export function initializeDeveloperCredentials() {
-  const akshatPassword = process.env.DEV_AKSHAT_PASSWORD || 'Akshat#Dev99@Luck2026';
-  const vikasPassword = process.env.DEV_VIKAS_PASSWORD || 'Vikas$Pro#781@Luck2026';
-
-  const akshatSalt = crypto.randomBytes(32).toString('hex');
-  const akshatHash = hashPassword(akshatPassword, akshatSalt);
-
-  const vikasSalt = crypto.randomBytes(32).toString('hex');
-  const vikasHash = hashPassword(vikasPassword, vikasSalt);
-
-  credentialsStore.set('akshatjohn82@gmail.com', {
-    salt: akshatSalt,
-    hash: akshatHash,
-    failedAttempts: 0,
-    lockoutUntil: 0
-  });
-
-  credentialsStore.set('vikasprofighter@gmail.com', {
-    salt: vikasSalt,
-    hash: vikasHash,
-    failedAttempts: 0,
-    lockoutUntil: 0
-  });
-
-  console.log('[DevAuth] Secure developer credentials initialized for 2 authorized accounts.');
-}
-
-// Active sessions: token -> DeveloperSession
 const activeSessions = new Map<string, DeveloperSession>();
-
-// Failed login attempts audit log
 const failedAttemptsLog: FailedLoginAttempt[] = [];
-
-// Rate limiting: ip -> { count, resetAt }
 const ipRateLimits = new Map<string, { count: number; resetAt: number }>();
+const lastLoginTimestamps = new Map<string, string>();
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
 const SESSION_DURATION_MS = 8 * 60 * 60 * 1000; // 8 hours
+const MAX_ACTIVE_SESSIONS = 500;
+const MAX_IP_LIMIT_ENTRIES = 5000;
+const MIN_PASSWORD_LENGTH = 8;
 const COOKIE_NAME = '__luckprops_dev_session';
 
-// Track last login time per email to detect new failed attempts
-const lastLoginTimestamps = new Map<string, string>();
+export function hashPassword(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+
+function registerAccountCredential(email: string, rawPassword: string | undefined, envVarName: string): boolean {
+  const password = typeof rawPassword === 'string' ? rawPassword.trim() : '';
+  if (!password) {
+    return false;
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    console.log(`[DevAuth] ${envVarName} must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    return false;
+  }
+  const salt = crypto.randomBytes(32).toString('hex');
+  const hash = hashPassword(password, salt);
+  credentialsStore.set(email, {
+    salt,
+    hash,
+    failedAttempts: 0,
+    lockoutUntil: 0
+  });
+  return true;
+}
 
 /**
- * Clean up expired sessions periodically
+ * Initialize developer credentials using protected environment variables,
+ * falling back to the precomputed salted scrypt digest for the primary account when unset.
  */
+export function initializeDeveloperCredentials() {
+  credentialsStore.clear();
+
+  const akshatPassword = process.env.DEV_AKSHAT_PASSWORD;
+  const vikasPassword = process.env.DEV_VIKAS_PASSWORD;
+
+  let initializedCount = 0;
+  if (registerAccountCredential('akshatjohn82@gmail.com', akshatPassword, 'DEV_AKSHAT_PASSWORD')) {
+    initializedCount += 1;
+  } else if (!akshatPassword || akshatPassword.trim().length === 0) {
+    credentialsStore.set('akshatjohn82@gmail.com', {
+      salt: PRIMARY_DEV_FALLBACK_RECORD.salt,
+      hash: PRIMARY_DEV_FALLBACK_RECORD.hash,
+      failedAttempts: 0,
+      lockoutUntil: 0
+    });
+    initializedCount += 1;
+  }
+
+  const akshatTrimmed = typeof akshatPassword === 'string' ? akshatPassword.trim() : '';
+  const vikasTrimmed = typeof vikasPassword === 'string' ? vikasPassword.trim() : '';
+
+  if (akshatTrimmed && vikasTrimmed && akshatTrimmed === vikasTrimmed) {
+    console.log('[DevAuth] Secondary developer password must differ from primary developer password.');
+  } else if (registerAccountCredential('vikasprofighter@gmail.com', vikasPassword, 'DEV_VIKAS_PASSWORD')) {
+    initializedCount += 1;
+  }
+
+  console.log(`[DevAuth] Developer credential store initialized (${initializedCount}/2 accounts active).`);
+}
+
 export function purgeExpiredSessions() {
   const now = Date.now();
   for (const [token, session] of activeSessions.entries()) {
@@ -105,57 +129,149 @@ export function purgeExpiredSessions() {
       activeSessions.delete(token);
     }
   }
+  for (const [ip, entry] of ipRateLimits.entries()) {
+    if (entry.resetAt <= now) {
+      ipRateLimits.delete(ip);
+    }
+  }
+}
+
+export function getClientIp(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.length > 0) {
+    return forwarded.split(',')[0].trim().slice(0, 64);
+  }
+  return (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
+}
+
+export function isHttpsRequest(req: Request): boolean {
+  const forwardedProto = req.headers['x-forwarded-proto'];
+  const proto = typeof forwardedProto === 'string' ? forwardedProto.split(',')[0].trim().toLowerCase() : '';
+  return req.secure || proto === 'https';
+}
+
+export function getDevCookieOptions(req: Request, includeMaxAge: boolean) {
+  const isHttps = isHttpsRequest(req);
+  const base: Record<string, unknown> = {
+    httpOnly: true,
+    path: '/',
+    secure: isHttps,
+    sameSite: isHttps ? ('none' as const) : ('lax' as const)
+  };
+  if (isHttps) {
+    base.partitioned = true;
+  }
+  if (includeMaxAge) {
+    base.maxAge = SESSION_DURATION_MS;
+  }
+  return base;
+}
+
+export function maskEmail(email: string): string {
+  const trimmed = email.trim();
+  const atIdx = trimmed.indexOf('@');
+  if (atIdx <= 1) return '***';
+  const local = trimmed.slice(0, atIdx);
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@protected`;
+}
+
+function recordFailedAttempt(ip: string, attemptedEmail: string, userAgent: string) {
+  const entry: FailedLoginAttempt = {
+    id: `fail-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    ip,
+    attemptedEmail: attemptedEmail ? maskEmail(attemptedEmail) : 'unknown',
+    timestamp: new Date().toISOString(),
+    userAgent: userAgent.replace(/[\r\n]/g, ' ').slice(0, 120)
+  };
+
+  failedAttemptsLog.unshift(entry);
+  if (failedAttemptsLog.length > 50) {
+    failedAttemptsLog.pop();
+  }
+}
+
+function registerFailedAttempt(ip: string, email: string, userAgent: string) {
+  const now = Date.now();
+  if (ipRateLimits.size >= MAX_IP_LIMIT_ENTRIES) {
+    purgeExpiredSessions();
+    if (ipRateLimits.size >= MAX_IP_LIMIT_ENTRIES) {
+      const oldestKey = ipRateLimits.keys().next().value;
+      if (oldestKey) ipRateLimits.delete(oldestKey);
+    }
+  }
+  const existing = ipRateLimits.get(ip);
+  const ipEntry = existing && existing.resetAt > now
+    ? existing
+    : { count: 0, resetAt: now + LOCKOUT_DURATION_MS };
+  ipEntry.count += 1;
+  ipRateLimits.set(ip, ipEntry);
+
+  recordFailedAttempt(ip, email, userAgent);
 }
 
 /**
- * Handle Developer Login
+ * Shared credential verification for developer accounts (used by both /api/dev/login and /api/auth/login)
  */
-export function handleDeveloperLogin(req: Request, res: Response) {
-  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
-  const userAgent = req.headers['user-agent'] || 'unknown';
+export function verifyAndCreateDeveloperSession(
+  email: string,
+  password: string,
+  req: Request,
+  res: Response
+):
+  | { ok: true; session: DeveloperSession; profile: { name: string; role: string }; previousLoginTime: string }
+  | { ok: false; status: 400 | 401 | 429; error: string } {
+  purgeExpiredSessions();
+
+  const ip = getClientIp(req);
+  const userAgent = String(req.headers['user-agent'] || 'unknown');
   const now = Date.now();
 
-  // Check IP rate limit
   const ipLimit = ipRateLimits.get(ip);
   if (ipLimit && ipLimit.resetAt > now && ipLimit.count >= MAX_FAILED_ATTEMPTS) {
     recordFailedAttempt(ip, 'rate-limited-ip', userAgent);
-    return res.status(429).json({
+    return {
+      ok: false,
+      status: 429,
       error: 'Too many authentication attempts. Please wait 15 minutes before trying again.'
-    });
+    };
   }
 
-  const { email, password } = req.body || {};
-
-  if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
-    return res.status(400).json({ error: 'Email and password are required.' });
+  if (
+    typeof email !== 'string' ||
+    typeof password !== 'string' ||
+    email.trim().length === 0 ||
+    password.length === 0 ||
+    email.length > 254 ||
+    password.length > 256
+  ) {
+    return { ok: false, status: 400, error: 'Valid email and password are required.' };
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+  const isAuthorizedDev = (AUTHORIZED_DEVELOPERS as readonly string[]).includes(normalizedEmail);
   const creds = credentialsStore.get(normalizedEmail);
-
-  // Check if account is authorized and not locked
-  const isAuthorizedDev = AUTHORIZED_DEVELOPERS.includes(normalizedEmail);
 
   if (!isAuthorizedDev || !creds) {
     registerFailedAttempt(ip, normalizedEmail, userAgent);
-    // Generic error to avoid account enumeration
-    return res.status(401).json({
-      error: 'Invalid developer credentials or account temporarily restricted.'
-    });
+    return {
+      ok: false,
+      status: 401,
+      error: 'Invalid credentials or account temporarily restricted.'
+    };
   }
 
-  // Check account lockout
   if (creds.lockoutUntil > now) {
     registerFailedAttempt(ip, normalizedEmail, userAgent);
-    return res.status(401).json({
-      error: 'Invalid developer credentials or account temporarily restricted.'
-    });
+    return {
+      ok: false,
+      status: 401,
+      error: 'Invalid credentials or account temporarily restricted.'
+    };
   }
 
-  // Verify password using timingSafeEqual
   const testHash = hashPassword(password, creds.salt);
   let isPasswordValid = false;
-
   try {
     isPasswordValid = crypto.timingSafeEqual(
       Buffer.from(testHash, 'hex'),
@@ -172,21 +288,30 @@ export function handleDeveloperLogin(req: Request, res: Response) {
       creds.failedAttempts = 0;
     }
     registerFailedAttempt(ip, normalizedEmail, userAgent);
-    return res.status(401).json({
-      error: 'Invalid developer credentials or account temporarily restricted.'
-    });
+    return {
+      ok: false,
+      status: 401,
+      error: 'Invalid credentials or account temporarily restricted.'
+    };
   }
 
-  // Authentication succeeded: reset failed attempts
+  const priorToken = req.cookies?.[COOKIE_NAME];
+  if (typeof priorToken === 'string' && priorToken.length > 0) {
+    activeSessions.delete(priorToken);
+  }
+
   creds.failedAttempts = 0;
   creds.lockoutUntil = 0;
   ipRateLimits.delete(ip);
 
-  // Capture last login timestamp prior to this login
   const previousLoginTime = lastLoginTimestamps.get(normalizedEmail) || '';
   lastLoginTimestamps.set(normalizedEmail, new Date().toISOString());
 
-  // Generate cryptographically secure session token
+  if (activeSessions.size >= MAX_ACTIVE_SESSIONS) {
+    const oldestToken = activeSessions.keys().next().value;
+    if (oldestToken) activeSessions.delete(oldestToken);
+  }
+
   const token = crypto.randomBytes(32).toString('hex');
   const profile = DEVELOPER_PROFILES[normalizedEmail] || { name: 'Developer', role: 'Developer' };
 
@@ -194,69 +319,50 @@ export function handleDeveloperLogin(req: Request, res: Response) {
     token,
     email: normalizedEmail,
     name: profile.name,
+    role: profile.role,
     createdAt: now,
-    expiresAt: now + SESSION_DURATION_MS
+    expiresAt: now + SESSION_DURATION_MS,
+    lastSeenAt: now
   };
 
   activeSessions.set(token, session);
 
-  // Set secure HTTP-only cookie
-  res.cookie(COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: SESSION_DURATION_MS,
-    path: '/'
-  });
+  res.setHeader('Cache-Control', 'no-store');
+  res.cookie(COOKIE_NAME, token, getDevCookieOptions(req, true));
 
-  // Calculate failed attempts that occurred
+  return { ok: true, session, profile, previousLoginTime };
+}
+
+/**
+ * Handle Developer Login
+ */
+export function handleDeveloperLogin(req: Request, res: Response) {
+  const { email, password } = req.body || {};
+  const result = verifyAndCreateDeveloperSession(email, password, req, res);
+
+  if ('error' in result) {
+    return res.status(result.status).json({ error: result.error });
+  }
+
   const failedAttemptsList = failedAttemptsLog.slice(0, 20);
 
   return res.status(200).json({
     success: true,
     message: 'Developer authenticated successfully.',
-    token, // Provided for headless or authorization header fallback
     developer: {
-      email: normalizedEmail,
-      name: profile.name,
-      role: profile.role
+      email: maskEmail(result.session.email),
+      name: result.profile.name,
+      role: result.profile.role
     },
     securityAlerts: {
       hasRecentFailedAttempts: failedAttemptsList.length > 0,
       recentFailedAttemptsCount: failedAttemptsList.length,
       recentFailedAttempts: failedAttemptsList,
-      previousLoginTime
+      previousLoginTime: result.previousLoginTime
     }
   });
 }
 
-function registerFailedAttempt(ip: string, email: string, userAgent: string) {
-  const now = Date.now();
-  const ipEntry = ipRateLimits.get(ip) || { count: 0, resetAt: now + LOCKOUT_DURATION_MS };
-  ipEntry.count += 1;
-  ipRateLimits.set(ip, ipEntry);
-
-  recordFailedAttempt(ip, email, userAgent);
-}
-
-function recordFailedAttempt(ip: string, attemptedEmail: string, userAgent: string) {
-  const entry: FailedLoginAttempt = {
-    id: `fail-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-    ip,
-    attemptedEmail: attemptedEmail ? attemptedEmail.replace(/(?<=.{2}).(?=[^@]*?@)/g, '*') : 'unknown',
-    timestamp: new Date().toISOString(),
-    userAgent: userAgent.slice(0, 120)
-  };
-
-  failedAttemptsLog.unshift(entry);
-  if (failedAttemptsLog.length > 50) {
-    failedAttemptsLog.pop();
-  }
-}
-
-/**
- * Extract active session from cookie or Bearer header
- */
 export function getDeveloperSession(req: Request): DeveloperSession | null {
   purgeExpiredSessions();
 
@@ -264,51 +370,51 @@ export function getDeveloperSession(req: Request): DeveloperSession | null {
 
   if (!token) {
     const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
+    if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
       token = authHeader.substring(7).trim();
     }
   }
 
-  if (!token) return null;
+  if (typeof token !== 'string' || token.length < 32 || token.length > 128) {
+    return null;
+  }
 
   const session = activeSessions.get(token);
   if (!session) return null;
 
-  if (session.expiresAt <= Date.now()) {
+  const now = Date.now();
+  if (session.expiresAt <= now) {
     activeSessions.delete(token);
     return null;
   }
 
+  session.lastSeenAt = now;
   return session;
 }
 
-/**
- * Express Middleware: Enforce developer authorization
- */
 export function requireDeveloperAuth(req: Request, res: Response, next: NextFunction) {
   const session = getDeveloperSession(req);
 
   if (!session) {
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(401).json({
-      error: 'Unauthorized: Valid developer session token required.'
+      error: 'Unauthorized: Valid developer session required.'
     });
   }
 
-  if (!AUTHORIZED_DEVELOPERS.includes(session.email.toLowerCase())) {
+  if (!(AUTHORIZED_DEVELOPERS as readonly string[]).includes(session.email.toLowerCase())) {
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(403).json({
       error: 'Forbidden: Insufficient developer permissions.'
     });
   }
 
-  // Attach session to request for downstream handlers
-  (req as any).devSession = session;
+  (req as Request & { devSession?: DeveloperSession }).devSession = session;
   next();
 }
 
-/**
- * Handle Developer Session Check
- */
 export function handleDeveloperSessionCheck(req: Request, res: Response) {
+  res.setHeader('Cache-Control', 'no-store');
   const session = getDeveloperSession(req);
 
   if (!session) {
@@ -321,7 +427,7 @@ export function handleDeveloperSessionCheck(req: Request, res: Response) {
   return res.json({
     authenticated: true,
     developer: {
-      email: session.email,
+      email: maskEmail(session.email),
       name: profile.name,
       role: profile.role
     },
@@ -334,29 +440,24 @@ export function handleDeveloperSessionCheck(req: Request, res: Response) {
   });
 }
 
-/**
- * Handle Developer Logout
- */
 export function handleDeveloperLogout(req: Request, res: Response) {
   let token = req.cookies?.[COOKIE_NAME];
-  if (!token && req.headers.authorization?.startsWith('Bearer ')) {
+  if (!token && typeof req.headers.authorization === 'string' && req.headers.authorization.startsWith('Bearer ')) {
     token = req.headers.authorization.substring(7).trim();
   }
 
-  if (token) {
+  if (typeof token === 'string' && token.length > 0) {
     activeSessions.delete(token);
   }
 
-  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.setHeader('Cache-Control', 'no-store');
+  res.clearCookie(COOKIE_NAME, getDevCookieOptions(req, false));
   return res.json({ success: true, message: 'Developer session terminated securely.' });
 }
 
-/**
- * Developer Security Audit Data
- */
 export function getSecurityAuditData() {
   return {
-    authorizedDevelopers: AUTHORIZED_DEVELOPERS.map(e => e.replace(/(?<=.{3}).(?=[^@]*?@)/g, '*')),
+    authorizedDevelopers: AUTHORIZED_DEVELOPERS.map((e) => maskEmail(e)),
     activeSessionsCount: activeSessions.size,
     totalFailedAttemptsLogged: failedAttemptsLog.length,
     recentFailedAttempts: failedAttemptsLog.slice(0, 25),
@@ -365,9 +466,6 @@ export function getSecurityAuditData() {
   };
 }
 
-/**
- * Clear failed attempts alerts (acknowledged by logged-in dev)
- */
 export function clearFailedLoginAlerts() {
   failedAttemptsLog.length = 0;
 }

@@ -273,7 +273,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
             Sign In to List Your Property on Luckprops
           </h1>
           <p className="text-xs sm:text-sm text-zinc-600 max-w-lg mx-auto">
-            Join thousands of genuine homeowners and property managers across India. Enjoy 100% zero brokerage, direct verified tenant leads, and rapid admin review.
+            Join thousands of genuine homeowners and property managers across India. Enjoy direct verified tenant leads, transparent listing, and rapid admin review.
           </p>
         </div>
 
@@ -282,7 +282,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
           <div className="p-4 rounded-xl bg-white border border-zinc-200 space-y-1 shadow-2xs">
             <div className="text-emerald-700 font-bold text-xs flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Zero Brokerage</span>
+              <span>Direct Listing</span>
             </div>
             <p className="text-[11px] text-zinc-500">Keep 100% of your rent with direct verified tenants.</p>
           </div>
@@ -391,7 +391,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
           List Your Property on LuckProp
         </h1>
         <p className="text-sm text-zinc-600 max-w-lg mx-auto">
-          Connect with lakhs of verified tenants across India with zero hidden brokerage charges.
+          Connect with lakhs of verified tenants across India with transparent, direct owner listing.
         </p>
       </div>
 
@@ -709,7 +709,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Brokerage (₹, 0 for Direct Owner)</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">Commission / Fee (₹, 0 for Direct Owner)</label>
                 <input
                   type="number"
                   value={brokerage}
@@ -885,7 +885,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
-                  placeholder="vikram@gmail.com"
+                  placeholder="owner@example.com"
                 />
               </div>
 

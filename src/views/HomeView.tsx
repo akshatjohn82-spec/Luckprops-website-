@@ -147,7 +147,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
             <div className="px-3">
               <p className="text-xl font-bold text-zinc-900">₹0</p>
-              <p className="text-xs text-zinc-500 font-medium">Direct Brokerage Free</p>
+              <p className="text-xs text-zinc-500 font-medium">Direct From Owners</p>
             </div>
             <div className="px-3">
               <p className="text-xl font-bold text-zinc-900">&lt; 15 Mins</p>
@@ -345,7 +345,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <Award className="w-5 h-5 text-emerald-800" />
               </div>
               <h4 className="font-bold text-sm text-zinc-900 group-hover:text-[#0F3D2E] transition-colors">
-                Zero Brokerage Connect
+                Direct Owner Connect
               </h4>
               <p className="text-xs text-zinc-500 leading-relaxed">
                 Direct verified contact with authenticated title-holders, saving up to ₹1.5L in middleman fees.

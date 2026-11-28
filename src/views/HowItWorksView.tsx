@@ -136,14 +136,14 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
     },
     {
       icon: <Award className="w-6 h-6 text-emerald-800" />,
-      title: '8. 100% Zero-Brokerage Transparency Guarantee',
+      title: '8. 100% Direct & Transparent Pricing Guarantee',
       badge: 'RERA Standard',
       description:
-        'We believe home seekers should never pay arbitrary brokerage commissions equivalent to 1 or 2 months rent just for unlocking a phone number or seeing an apartment. Luckprops is designed to save you thousands on every move.',
+        'We believe home seekers should never pay arbitrary middleman commissions equivalent to 1 or 2 months rent just for unlocking a phone number or seeing an apartment. Luckprops is designed to save you thousands on every move.',
       keyPoints: [
         'Direct contact details with zero hidden platform cuts',
         'Transparent pricing: pay only for optional value-added services',
-        'Over ₹4.8 Crores in brokerage saved for Indian renters'
+        'Over ₹4.8 Crores saved for Indian renters'
       ]
     }
   ];
@@ -196,11 +196,11 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold font-serif text-zinc-950 tracking-tight max-w-4xl mx-auto leading-tight">
             How It Works. <br className="hidden sm:inline" />
-            <span className="italic font-serif text-[#0F3D2E]">Verified, zero-brokerage rental living in India.</span>
+            <span className="italic font-serif text-[#0F3D2E]">Verified, direct-owner rental living in India.</span>
           </h1>
 
           <p className="text-sm sm:text-base lg:text-lg text-zinc-600 max-w-3xl mx-auto leading-relaxed font-normal">
-            Finding a home or renting out your property in India has long been plagued by fake listings, unverified brokers, and deposit anxiety. Here is how Luckprops operates on the ground to deliver real, verified, and transparent rental living.
+            Finding a home or renting out your property in India has long been plagued by fake listings, unverified middleman calls, and deposit anxiety. Here is how Luckprops operates on the ground to deliver real, verified, and transparent rental living.
           </p>
 
           {/* Operational Metrics Bar */}
@@ -212,7 +212,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
             </div>
             <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-zinc-200/90 shadow-2xs">
               <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] font-serif">₹4.8 Cr+</p>
-              <p className="text-xs font-semibold text-zinc-800 mt-1">Brokerage Saved</p>
+              <p className="text-xs font-semibold text-zinc-800 mt-1">Tenant Savings</p>
               <p className="text-[11px] text-zinc-500">Direct owner-tenant matchmaking</p>
             </div>
             <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-zinc-200/90 shadow-2xs">
@@ -393,7 +393,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                 </span>
                 <h4 className="font-bold text-sm text-white font-serif">Free Listing Submission</h4>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Submit basic property details and rent expectations in our 2-minute wizard. No upfront fees or brokerage contracts.
+                  Submit basic property details and rent expectations in our 2-minute wizard. No upfront fees or lock-in contracts.
                 </p>
               </div>
 
@@ -663,10 +663,10 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
           <div className="p-4 sm:p-5 bg-white rounded-2xl border border-zinc-200">
             <h4 className="font-bold text-sm text-zinc-900 font-serif mb-1">
-              Do you charge brokerage to tenants or landlords?
+              Are there hidden fees for tenants or landlords?
             </h4>
             <p className="text-xs text-zinc-600 leading-relaxed">
-              No. Browsing, contacting authentic owners, and listing properties on Luckprops is 100% free with zero brokerage. We operate purely on optional value-added operational services like digital e-stamped legal agreements, professional deep cleaning, and full custodial landlord management.
+              No. Browsing, contacting authentic owners, and listing properties on Luckprops is 100% free with transparent pricing. We operate purely on optional value-added operational services like digital e-stamped legal agreements, professional deep cleaning, and full custodial landlord management.
             </p>
           </div>
 

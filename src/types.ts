@@ -69,7 +69,7 @@ export interface Property {
   monthlyRent: number;
   securityDeposit: number;
   maintenanceCharges?: number;
-  brokerage: number; // 0 for zero brokerage
+  brokerage: number; // 0 for direct owner listing
   availableFrom: string; // e.g. "Immediate" or "2026-09-15"
   availabilityStatus: AvailabilityStatus;
   

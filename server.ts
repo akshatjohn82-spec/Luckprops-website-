@@ -2,32 +2,60 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import crypto from 'crypto';
+import cookieParser from 'cookie-parser';
 import { SEED_PROPERTIES } from './src/data/properties.ts';
 import { INDIA_LOCATIONS, getAllCities } from './src/data/locations.ts';
-import type { 
-  Property, 
-  PropertyEnquiry, 
-  VisitSchedule, 
-  WorkRequest, 
-  ListingStatus, 
-  WorkServiceType 
+import type {
+  Property,
+  PropertyEnquiry,
+  VisitSchedule,
+  WorkRequest,
+  ListingStatus,
+  WorkServiceType
 } from './src/types.ts';
-
-import cookieParser from 'cookie-parser';
 import {
+  AUTHORIZED_DEVELOPERS,
   initializeDeveloperCredentials,
   handleDeveloperLogin,
   handleDeveloperSessionCheck,
   handleDeveloperLogout,
   requireDeveloperAuth,
+  getDeveloperSession,
+  verifyAndCreateDeveloperSession,
+  getDevCookieOptions,
+  hashPassword,
+  maskEmail,
   getSecurityAuditData,
   clearFailedLoginAlerts
 } from './server/devAuth.ts';
+import {
+  createRateLimiter,
+  securityHeadersAndCorsMiddleware,
+  blockSensitivePathsMiddleware,
+  ALLOWED_LISTING_STATUSES,
+  ALLOWED_PROPERTY_TYPES,
+  ALLOWED_FURNISHING_TYPES,
+  ALLOWED_AVAILABILITY_STATUSES,
+  ALLOWED_FACING_TYPES,
+  ALLOWED_PARKING_TYPES,
+  ALLOWED_PREFERRED_TENANTS,
+  ALLOWED_VISIT_STATUSES,
+  ALLOWED_WORK_STATUSES,
+  ALLOWED_WORK_SERVICE_TYPES,
+  cleanText,
+  cleanMultilineText,
+  cleanOptionalNumber,
+  isValidEmailFormat,
+  isValidPhoneFormat,
+  isSafeHttpUrl,
+  sanitizeStringArray
+} from './server/security.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,45 +63,78 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Initialize secure developer authentication credentials
+// Initialize developer credentials from protected environment variables
 initializeDeveloperCredentials();
 
-// Lightweight performance & security settings
+// Proxy, fingerprinting, path & payload limits
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(blockSensitivePathsMiddleware);
+app.use(securityHeadersAndCorsMiddleware);
+app.use(express.json({ limit: '512kb' }));
+app.use(express.urlencoded({ extended: false, limit: '256kb' }));
 app.use(cookieParser());
 
-// Smooth CORS & caching headers for snappy client responsiveness
-app.use((req: Request, res: Response, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(204);
-  }
-  // Light Cache-Control for GET APIs to keep UI instant while avoiding stale writes
-  if (req.method === 'GET' && req.path.startsWith('/api/')) {
-    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
-  }
-  next();
+// Rate limiters
+const apiGlobalLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 120,
+  message: 'Too many requests. Please slow down and try again shortly.'
 });
 
-// Direct static serving of company assets (logos, public media) with long-lived cache
+const publicSubmissionLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 20,
+  message: 'Submission rate limit reached. Please wait a few minutes before submitting again.'
+});
+
+const mapsGroundingLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  maxRequests: 25,
+  message: 'Neighborhood insight limit reached. Please wait a moment before requesting again.'
+});
+
+app.use('/api', apiGlobalLimiter);
+
+// Explicit SEO crawler endpoints (served in both dev and production)
+app.get('/robots.txt', (_req: Request, res: Response) => {
+  const robotsPath = path.resolve(__dirname, 'public', 'robots.txt');
+  if (fs.existsSync(robotsPath)) {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(robotsPath);
+  }
+  return res.status(404).end();
+});
+
+app.get('/sitemap.xml', (_req: Request, res: Response) => {
+  const sitemapPath = path.resolve(__dirname, 'public', 'sitemap.xml');
+  if (fs.existsSync(sitemapPath)) {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(sitemapPath);
+  }
+  return res.status(404).end();
+});
+
+// Direct static serving of public assets
 app.use('/assets', express.static(path.resolve(__dirname, 'public/assets'), {
   maxAge: '7d',
-  immutable: true
+  immutable: true,
+  dotfiles: 'deny'
 }));
 app.use(express.static(path.resolve(__dirname, 'public'), {
-  maxAge: '1d'
+  maxAge: '1d',
+  dotfiles: 'deny'
 }));
 
-// Excluded cities as specified by user: Jaipur, Lucknow, Hyderabad, Pune, Chennai
+// Excluded cities
 const EXCLUDED_CITIES = ['jaipur', 'lucknow', 'hyderabad', 'pune', 'chennai'];
+const MAX_STORE_RECORDS = 1000;
 
-// In-Memory Database for LuckProps Platform (strictly pruned)
+// In-Memory Data Stores
 let propertiesStore: Property[] = SEED_PROPERTIES.filter(
-  p => !EXCLUDED_CITIES.includes((p.city || '').toLowerCase().trim())
+  (p) => !EXCLUDED_CITIES.includes((p.city || '').toLowerCase().trim())
 );
 
 let enquiriesStore: PropertyEnquiry[] = [
@@ -184,28 +245,47 @@ let workRequestsStore: WorkRequest[] = [
   }
 ];
 
-// ==================== REST API ENDPOINTS ====================
+function trimStore<T>(arr: T[]) {
+  if (arr.length > MAX_STORE_RECORDS) {
+    arr.length = MAX_STORE_RECORDS;
+  }
+}
 
-// Health Check
+/**
+ * Strip private owner phone/email from public property payloads unless authenticated as developer.
+ */
+function sanitizePropertyForCaller(prop: Property, isDev: boolean): Property {
+  if (isDev) return prop;
+  return {
+    ...prop,
+    owner: {
+      ...prop.owner,
+      phone: 'Protected (Contact Luckprops)',
+      email: ''
+    }
+  };
+}
+
+// ==================== PUBLIC READ & SUBMISSION ENDPOINTS ====================
+
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
-    app: 'Luckprops Fast & Lightweight API',
+    app: 'Luckprops API',
     tagline: 'Apne Ghar Jesa Kuch Nahi',
     timestamp: new Date().toISOString(),
-    version: '2.0.0'
+    version: '2.1.0'
   });
 });
 
-// Platform Statistics
 app.get('/api/stats', (_req: Request, res: Response) => {
-  const verifiedCount = propertiesStore.filter(p => p.verified).length;
-  const approvedCount = propertiesStore.filter(p => p.status === 'approved' || p.status === 'published').length;
-  const citiesCount = new Set(propertiesStore.map(p => p.city)).size;
+  const approvedList = propertiesStore.filter((p) => p.status === 'approved' || p.status === 'published');
+  const verifiedCount = approvedList.filter((p) => p.verified).length;
+  const citiesCount = new Set(approvedList.map((p) => p.city)).size;
 
   res.json({
-    totalProperties: propertiesStore.length,
-    activeListings: approvedCount,
+    totalProperties: approvedList.length,
+    activeListings: approvedList.length,
     verifiedListings: verifiedCount,
     citiesServed: citiesCount,
     totalVisitsScheduled: visitsStore.length,
@@ -216,7 +296,6 @@ app.get('/api/stats', (_req: Request, res: Response) => {
   });
 });
 
-// Get Locations (Hyderabad, Chennai, Pune excluded)
 app.get('/api/locations', (_req: Request, res: Response) => {
   res.json({
     states: INDIA_LOCATIONS,
@@ -224,8 +303,9 @@ app.get('/api/locations', (_req: Request, res: Response) => {
   });
 });
 
-// Properties List with Advanced Filters
+// Public Properties List (only approved/published unless authenticated developer)
 app.get('/api/properties', (req: Request, res: Response) => {
+  const isDev = Boolean(getDeveloperSession(req));
   let results = [...propertiesStore];
 
   const {
@@ -243,85 +323,95 @@ app.get('/api/properties', (req: Request, res: Response) => {
     status
   } = req.query;
 
-  // Status filtering (default: approved or published only for public)
-  if (status && status !== 'all') {
-    results = results.filter(p => p.status === status);
-  } else if (!status) {
-    results = results.filter(p => p.status === 'approved' || p.status === 'published');
+  if (isDev && status && status !== 'all') {
+    const cleanStatus = cleanText(status, 20);
+    results = results.filter((p) => p.status === cleanStatus);
+  } else if (!isDev) {
+    results = results.filter((p) => p.status === 'approved' || p.status === 'published');
   }
 
-  // City filter
   if (city && city !== 'all') {
-    const c = String(city).toLowerCase().trim();
-    results = results.filter(p => p.city.toLowerCase().includes(c) || c.includes(p.city.toLowerCase()));
+    const c = cleanText(city, 60).toLowerCase();
+    if (c) {
+      results = results.filter((p) => p.city.toLowerCase().includes(c) || c.includes(p.city.toLowerCase()));
+    }
   }
 
-  // Locality filter
   if (locality && locality !== 'all') {
-    const loc = String(locality).toLowerCase().trim();
-    results = results.filter(p => p.locality.toLowerCase().includes(loc));
+    const loc = cleanText(locality, 80).toLowerCase();
+    if (loc) {
+      results = results.filter((p) => p.locality.toLowerCase().includes(loc));
+    }
   }
 
-  // Property type
   if (propertyType && propertyType !== 'All') {
-    results = results.filter(p => p.propertyType === propertyType);
+    const typeVal = cleanText(propertyType, 30);
+    results = results.filter((p) => p.propertyType === typeVal);
   }
 
-  // Rent min / max
-  if (minRent) {
-    const min = Number(minRent);
-    if (!isNaN(min)) results = results.filter(p => p.monthlyRent >= min);
-  }
-  if (maxRent) {
-    const max = Number(maxRent);
-    if (!isNaN(max)) results = results.filter(p => p.monthlyRent <= max);
+  const min = cleanOptionalNumber(minRent, 0, 10000000);
+  if (min !== undefined) {
+    results = results.filter((p) => p.monthlyRent >= min);
   }
 
-  // BHK configuration
+  const max = cleanOptionalNumber(maxRent, 0, 10000000);
+  if (max !== undefined) {
+    results = results.filter((p) => p.monthlyRent <= max);
+  }
+
   if (bhk) {
-    const bhkArray = Array.isArray(bhk) ? bhk.map(String) : [String(bhk)];
-    results = results.filter(p => {
-      return bhkArray.some(b => {
-        if (b === '4+ BHK') return p.bhk.includes('4') || p.bedrooms >= 4;
-        return p.bhk.toLowerCase().includes(b.toLowerCase());
-      });
-    });
+    const bhkArray = (Array.isArray(bhk) ? bhk : [bhk]).slice(0, 10).map((b) => cleanText(b, 20)).filter(Boolean);
+    if (bhkArray.length > 0) {
+      results = results.filter((p) =>
+        bhkArray.some((b) => {
+          if (b === '4+ BHK') return p.bhk.includes('4') || p.bedrooms >= 4;
+          return p.bhk.toLowerCase().includes(b.toLowerCase());
+        })
+      );
+    }
   }
 
-  // Furnishing
   if (furnishing) {
-    const furnArray = Array.isArray(furnishing) ? furnishing.map(String) : [String(furnishing)];
-    results = results.filter(p => furnArray.includes(p.furnishing));
+    const furnArray = (Array.isArray(furnishing) ? furnishing : [furnishing])
+      .slice(0, 5)
+      .map((f) => cleanText(f, 30))
+      .filter(Boolean);
+    if (furnArray.length > 0) {
+      results = results.filter((p) => furnArray.includes(p.furnishing));
+    }
   }
 
-  // Verified only
   if (verifiedOnly === 'true' || String(verifiedOnly) === 'true') {
-    results = results.filter(p => p.verified);
+    results = results.filter((p) => p.verified);
   }
 
-  // Amenities
   if (amenities) {
-    const amArray = Array.isArray(amenities) ? amenities.map(String) : [String(amenities)];
-    results = results.filter(p => amArray.every(a => p.amenities.includes(a)));
+    const amArray = (Array.isArray(amenities) ? amenities : [amenities])
+      .slice(0, 20)
+      .map((a) => cleanText(a, 40))
+      .filter(Boolean);
+    if (amArray.length > 0) {
+      results = results.filter((p) => amArray.every((a) => p.amenities.includes(a)));
+    }
   }
 
-  // Text search query
-  if (searchQuery && String(searchQuery).trim().length > 0) {
-    const q = String(searchQuery).toLowerCase().trim();
-    results = results.filter(p =>
-      p.title.toLowerCase().includes(q) ||
-      p.city.toLowerCase().includes(q) ||
-      p.locality.toLowerCase().includes(q) ||
-      p.state.toLowerCase().includes(q) ||
-      p.address.toLowerCase().includes(q) ||
-      p.bhk.toLowerCase().includes(q) ||
-      p.propertyType.toLowerCase().includes(q)
+  const q = cleanText(searchQuery, 120).toLowerCase();
+  if (q) {
+    results = results.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.city.toLowerCase().includes(q) ||
+        p.locality.toLowerCase().includes(q) ||
+        p.state.toLowerCase().includes(q) ||
+        p.address.toLowerCase().includes(q) ||
+        p.bhk.toLowerCase().includes(q) ||
+        p.propertyType.toLowerCase().includes(q)
     );
   }
 
-  // Sorting
+  const sortMode = cleanText(sortBy, 30);
   results.sort((a, b) => {
-    switch (sortBy) {
+    switch (sortMode) {
       case 'price_asc':
         return a.monthlyRent - b.monthlyRent;
       case 'price_desc':
@@ -340,71 +430,202 @@ app.get('/api/properties', (req: Request, res: Response) => {
 
   res.json({
     total: results.length,
-    properties: results
+    properties: results.map((p) => sanitizePropertyForCaller(p, isDev))
   });
 });
 
 // Single Property by ID or Slug
 app.get('/api/properties/:idOrSlug', (req: Request, res: Response) => {
-  const { idOrSlug } = req.params;
-  const property = propertiesStore.find(p => p.id === idOrSlug || p.slug === idOrSlug);
+  const isDev = Boolean(getDeveloperSession(req));
+  const idOrSlug = cleanText(req.params.idOrSlug, 120);
+  const property = propertiesStore.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
 
   if (!property) {
     return res.status(404).json({ error: 'Property not found' });
   }
 
-  // Increment view count
+  if (!isDev && property.status !== 'approved' && property.status !== 'published') {
+    return res.status(404).json({ error: 'Property not found' });
+  }
+
   property.viewsCount = (property.viewsCount || 0) + 1;
-  res.json(property);
+  res.json(sanitizePropertyForCaller(property, isDev));
 });
 
-// Create New Property Listing (Wizard Submission)
-app.post('/api/properties', (req: Request, res: Response) => {
+// Create New Property Listing (Wizard Submission - Strictly Whitelisted Fields)
+app.post('/api/properties', publicSubmissionLimiter, (req: Request, res: Response) => {
   try {
-    const body = req.body;
-    if (!body.title || !body.city || !body.monthlyRent) {
-      return res.status(400).json({ error: 'Title, City, and Monthly Rent are required.' });
+    const body = req.body || {};
+    const title = cleanText(body.title, 140);
+    const city = cleanText(body.city, 60);
+    const locality = cleanText(body.locality, 80) || 'City Center';
+    const monthlyRent = cleanOptionalNumber(body.monthlyRent, 500, 2000000);
+
+    if (!title || title.length < 3 || !city || monthlyRent === undefined) {
+      return res.status(400).json({ error: 'Valid title, city, and monthly rent are required.' });
+    }
+
+    if (EXCLUDED_CITIES.includes(city.toLowerCase())) {
+      return res.status(400).json({ error: 'Service is not currently accepting listings in the selected city.' });
+    }
+
+    const propertyTypeRaw = cleanText(body.propertyType, 30) as Property['propertyType'];
+    const propertyType = (ALLOWED_PROPERTY_TYPES as readonly string[]).includes(propertyTypeRaw)
+      ? propertyTypeRaw
+      : 'Flat';
+
+    const furnishingRaw = cleanText(body.furnishing, 30) as Property['furnishing'];
+    const furnishing = (ALLOWED_FURNISHING_TYPES as readonly string[]).includes(furnishingRaw)
+      ? furnishingRaw
+      : 'Semi-Furnished';
+
+    const availabilityRaw = cleanText(body.availabilityStatus, 30) as Property['availabilityStatus'];
+    const availabilityStatus = (ALLOWED_AVAILABILITY_STATUSES as readonly string[]).includes(availabilityRaw)
+      ? availabilityRaw
+      : 'Immediate';
+
+    const sanitizedImages = Array.isArray(body.images)
+      ? body.images
+          .slice(0, 20)
+          .filter((img: unknown) => img && typeof img === 'object' && isSafeHttpUrl(String((img as { url?: unknown }).url || '')))
+          .map((img: { id?: unknown; url: string; caption?: unknown; isCover?: unknown }, idx: number) => ({
+            id: cleanText(img.id, 40) || `img-${Date.now()}-${idx}`,
+            url: String(img.url).trim().slice(0, 500),
+            caption: cleanText(img.caption, 80) || 'Property View',
+            isCover: Boolean(img.isCover ?? idx === 0)
+          }))
+      : [];
+
+    const images =
+      sanitizedImages.length > 0
+        ? sanitizedImages
+        : [
+            {
+              id: `img-${Date.now()}-1`,
+              url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80',
+              caption: 'Property View',
+              isCover: true
+            }
+          ];
+
+    const ownerInput = body.owner && typeof body.owner === 'object' ? body.owner : {};
+    const ownerName = cleanText(ownerInput.name, 80) || 'Property Owner';
+    const ownerPhone = cleanText(ownerInput.phone, 24);
+    const ownerEmail = cleanText(ownerInput.email, 254);
+
+    if (ownerPhone && !isValidPhoneFormat(ownerPhone)) {
+      return res.status(400).json({ error: 'Please provide a valid owner phone number.' });
+    }
+    if (ownerEmail && !isValidEmailFormat(ownerEmail)) {
+      return res.status(400).json({ error: 'Please provide a valid owner email address.' });
     }
 
     const id = `prop-${Date.now()}`;
-    const slug = `${body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${(body.locality || 'area').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${body.city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.substring(0, 70);
+    const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${locality
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')}-${city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.substring(0, 70);
+
+    const lat = cleanOptionalNumber(body.coordinates?.lat, -90, 90) ?? 28.6139;
+    const lng = cleanOptionalNumber(body.coordinates?.lng, -180, 180) ?? 77.2090;
+
+    const facingRaw = cleanText(body.facing, 24);
+    const facing = (ALLOWED_FACING_TYPES as readonly string[]).includes(facingRaw)
+      ? (facingRaw as Property['facing'])
+      : 'East';
+
+    const parkingRaw = cleanText(body.parking, 24);
+    const parking = (ALLOWED_PARKING_TYPES as readonly string[]).includes(parkingRaw)
+      ? (parkingRaw as Property['parking'])
+      : 'Open';
+
+    const preferredTenantsRaw = cleanText(body.preferredTenants, 40);
+    const preferredTenants = (ALLOWED_PREFERRED_TENANTS as readonly string[]).includes(preferredTenantsRaw)
+      ? (preferredTenantsRaw as Property['preferredTenants'])
+      : 'All';
 
     const newProperty: Property = {
-      ...body,
       id,
       slug,
-      status: 'pending', // Submissions require admin verification
-      viewsCount: 0,
+      title,
+      description: cleanMultilineText(body.description, 2500) || `Verified ${propertyType} rental in ${locality}, ${city}.`,
+      propertyType,
+      bhk: cleanText(body.bhk, 24) || '2 BHK',
+      bedrooms: cleanOptionalNumber(body.bedrooms, 0, 20) ?? 2,
+      bathrooms: cleanOptionalNumber(body.bathrooms, 0, 20) ?? 2,
+      furnishing,
+      areaSqFt: cleanOptionalNumber(body.areaSqFt, 50, 50000) ?? 900,
+      floor: cleanOptionalNumber(body.floor, 0, 120) ?? 2,
+      totalFloors: cleanOptionalNumber(body.totalFloors, 1, 120) ?? 5,
+      facing,
+      monthlyRent,
+      securityDeposit: cleanOptionalNumber(body.securityDeposit, 0, 10000000) ?? monthlyRent * 2,
+      maintenanceCharges: cleanOptionalNumber(body.maintenanceCharges, 0, 100000),
+      brokerage: 0,
+      availabilityStatus,
+      availableFrom: cleanText(body.availableFrom, 30) || new Date().toISOString().split('T')[0],
+      preferredTenants,
+      parking,
+      propertyAgeYears: cleanOptionalNumber(body.propertyAgeYears, 0, 100),
+      country: 'India',
+      address: cleanText(body.address, 200) || `${locality}, ${city}`,
+      locality,
+      city,
+      state: cleanText(body.state, 60) || 'India',
+      pincode: cleanText(body.pincode, 12) || '110001',
+      coordinates: { lat, lng },
+      images,
+      amenities: sanitizeStringArray(body.amenities, 30, 40),
+      nearbyPlaces: Array.isArray(body.nearbyPlaces)
+        ? body.nearbyPlaces.slice(0, 15).map((np: Record<string, unknown>) => ({
+            name: cleanText(np?.name, 80) || 'Nearby Landmark',
+            category: (['Metro', 'Bus', 'Office', 'College', 'Hospital', 'Market', 'Restaurant'].includes(
+              String(np?.category || '')
+            )
+              ? String(np?.category)
+              : 'Market') as Property['nearbyPlaces'][number]['category'],
+            distance: cleanText(np?.distance, 24) || '1 km',
+            travelTime: cleanText(np?.travelTime, 24) || '5 mins'
+          }))
+        : [],
+      owner: {
+        id: `owner-${Date.now()}`,
+        name: ownerName,
+        phone: ownerPhone || '+91 99101 3875',
+        email: ownerEmail || '',
+        role: 'Owner',
+        verified: false,
+        memberSince: new Date().getFullYear().toString(),
+        responseTime: 'Within 15 mins'
+      },
       verified: false,
       featured: false,
-      brokerage: 0,
+      status: 'pending',
+      viewsCount: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      images: body.images && body.images.length > 0 ? body.images : [
-        {
-          id: `img-${Date.now()}-1`,
-          url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80',
-          caption: 'Property View',
-          isCover: true
-        }
-      ],
-      amenities: body.amenities || ['wifi', 'security', 'power_backup'],
-      nearbyPlaces: body.nearbyPlaces || []
+      foodIncluded: typeof body.foodIncluded === 'boolean' ? body.foodIncluded : undefined,
+      gateClosingTime: cleanText(body.gateClosingTime, 30) || undefined
     };
 
     propertiesStore.unshift(newProperty);
-    res.status(201).json(newProperty);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Internal server error' });
+    trimStore(propertiesStore);
+    res.status(201).json(sanitizePropertyForCaller(newProperty, false));
+  } catch {
+    res.status(500).json({ error: 'Unable to submit listing right now.' });
   }
 });
 
-// Admin Update Property Status
-app.patch('/api/properties/:id/status', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const { status } = req.body as { status: ListingStatus };
+// ==================== ADMIN / DEVELOPER MODERATION ENDPOINTS (PROTECTED) ====================
 
-  const property = propertiesStore.find(p => p.id === id);
+app.patch('/api/properties/:id/status', requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const status = cleanText(req.body?.status, 20) as ListingStatus;
+
+  if (!(ALLOWED_LISTING_STATUSES as readonly string[]).includes(status)) {
+    return res.status(400).json({ error: 'Invalid listing status.' });
+  }
+
+  const property = propertiesStore.find((p) => p.id === id);
   if (!property) {
     return res.status(404).json({ error: 'Property not found' });
   }
@@ -414,10 +635,9 @@ app.patch('/api/properties/:id/status', (req: Request, res: Response) => {
   res.json({ success: true, property });
 });
 
-// Admin Toggle Verified
-app.patch('/api/properties/:id/toggle-verified', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const property = propertiesStore.find(p => p.id === id);
+app.patch('/api/properties/:id/toggle-verified', requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const property = propertiesStore.find((p) => p.id === id);
   if (!property) return res.status(404).json({ error: 'Property not found' });
 
   property.verified = !property.verified;
@@ -425,10 +645,9 @@ app.patch('/api/properties/:id/toggle-verified', (req: Request, res: Response) =
   res.json({ success: true, verified: property.verified });
 });
 
-// Admin Toggle Featured
-app.patch('/api/properties/:id/toggle-featured', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const property = propertiesStore.find(p => p.id === id);
+app.patch('/api/properties/:id/toggle-featured', requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const property = propertiesStore.find((p) => p.id === id);
   if (!property) return res.status(404).json({ error: 'Property not found' });
 
   property.featured = !property.featured;
@@ -436,10 +655,9 @@ app.patch('/api/properties/:id/toggle-featured', (req: Request, res: Response) =
   res.json({ success: true, featured: property.featured });
 });
 
-// Delete Property
-app.delete('/api/properties/:id', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const index = propertiesStore.findIndex(p => p.id === id);
+app.delete('/api/properties/:id', requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const index = propertiesStore.findIndex((p) => p.id === id);
   if (index === -1) return res.status(404).json({ error: 'Property not found' });
 
   propertiesStore.splice(index, 1);
@@ -448,87 +666,125 @@ app.delete('/api/properties/:id', (req: Request, res: Response) => {
 
 // ==================== ENQUIRIES API ====================
 
-app.get('/api/enquiries', (_req: Request, res: Response) => {
+// Protected: contains tenant PII
+app.get('/api/enquiries', requireDeveloperAuth, (_req: Request, res: Response) => {
   res.json(enquiriesStore);
 });
 
-app.post('/api/enquiries', (req: Request, res: Response) => {
-  const body = req.body;
-  if (!body.propertyId || !body.userName || !body.userPhone) {
-    return res.status(400).json({ error: 'Missing required enquiry parameters' });
+app.post('/api/enquiries', publicSubmissionLimiter, (req: Request, res: Response) => {
+  const body = req.body || {};
+  const propertyId = cleanText(body.propertyId, 80);
+  const userName = cleanText(body.userName, 80);
+  const userPhone = cleanText(body.userPhone, 24);
+  const userEmail = cleanText(body.userEmail, 254);
+
+  if (!propertyId || !userName || !isValidPhoneFormat(userPhone)) {
+    return res.status(400).json({ error: 'Valid property reference, name, and phone number are required.' });
+  }
+  if (userEmail && !isValidEmailFormat(userEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
   }
 
   const newEnquiry: PropertyEnquiry = {
     id: `enq-${Date.now()}`,
-    propertyId: body.propertyId,
-    propertyTitle: body.propertyTitle || 'Property Enquiry',
-    propertyLocation: body.propertyLocation || '',
-    userName: body.userName,
-    userEmail: body.userEmail || '',
-    userPhone: body.userPhone,
-    moveInDate: body.moveInDate,
-    tenantsCount: body.tenantsCount ? Number(body.tenantsCount) : 1,
-    message: body.message || 'I am interested in this property.',
+    propertyId,
+    propertyTitle: cleanText(body.propertyTitle, 140) || 'Property Enquiry',
+    propertyLocation: cleanText(body.propertyLocation, 120),
+    userName,
+    userEmail,
+    userPhone,
+    moveInDate: cleanText(body.moveInDate, 30) || undefined,
+    tenantsCount: cleanOptionalNumber(body.tenantsCount, 1, 20) ?? 1,
+    message: cleanMultilineText(body.message, 1000) || 'I am interested in this property.',
     status: 'new',
     createdAt: new Date().toISOString()
   };
 
   enquiriesStore.unshift(newEnquiry);
+  trimStore(enquiriesStore);
   res.status(201).json(newEnquiry);
 });
 
 // ==================== VISITS / PHYSICAL TOURS API ====================
 
-app.get('/api/visits', (_req: Request, res: Response) => {
+// Protected: contains visitor PII
+app.get('/api/visits', requireDeveloperAuth, (_req: Request, res: Response) => {
   res.json(visitsStore);
 });
 
-app.post('/api/visits', (req: Request, res: Response) => {
-  const body = req.body;
-  if (!body.propertyId || !body.userName || !body.userPhone || !body.preferredDate) {
-    return res.status(400).json({ error: 'Missing visit scheduling details' });
+app.post('/api/visits', publicSubmissionLimiter, (req: Request, res: Response) => {
+  const body = req.body || {};
+  const propertyId = cleanText(body.propertyId, 80);
+  const userName = cleanText(body.userName, 80);
+  const userPhone = cleanText(body.userPhone, 24);
+  const userEmail = cleanText(body.userEmail, 254);
+  const preferredDate = cleanText(body.preferredDate, 30);
+
+  if (!propertyId || !userName || !isValidPhoneFormat(userPhone) || !preferredDate) {
+    return res.status(400).json({ error: 'Valid property, name, phone, and preferred date are required.' });
   }
+  if (userEmail && !isValidEmailFormat(userEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+
+  const propImage = typeof body.propertyImage === 'string' && isSafeHttpUrl(body.propertyImage)
+    ? body.propertyImage.trim().slice(0, 500)
+    : '';
 
   const newVisit: VisitSchedule = {
     id: `vis-${Date.now()}`,
-    propertyId: body.propertyId,
-    propertyTitle: body.propertyTitle || 'Property Visit',
-    propertyCity: body.propertyCity || 'India',
-    propertyImage: body.propertyImage || '',
-    userName: body.userName,
-    userEmail: body.userEmail || '',
-    userPhone: body.userPhone,
-    preferredDate: body.preferredDate,
-    preferredTimeSlot: body.preferredTimeSlot || '11:00 AM - 12:00 PM',
+    propertyId,
+    propertyTitle: cleanText(body.propertyTitle, 140) || 'Property Visit',
+    propertyCity: cleanText(body.propertyCity, 60) || 'India',
+    propertyImage: propImage,
+    userName,
+    userEmail,
+    userPhone,
+    preferredDate,
+    preferredTimeSlot: cleanText(body.preferredTimeSlot, 40) || '11:00 AM - 12:00 PM',
     status: 'confirmed',
     createdAt: new Date().toISOString()
   };
 
   visitsStore.unshift(newVisit);
+  trimStore(visitsStore);
   res.status(201).json(newVisit);
 });
 
-app.patch('/api/visits/:id/status', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const { status } = req.body;
+app.patch('/api/visits/:id/status', requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const status = cleanText(req.body?.status, 20) as VisitSchedule['status'];
 
-  const visit = visitsStore.find(v => v.id === id);
+  if (!(ALLOWED_VISIT_STATUSES as readonly string[]).includes(status)) {
+    return res.status(400).json({ error: 'Invalid visit status.' });
+  }
+
+  const visit = visitsStore.find((v) => v.id === id);
   if (!visit) return res.status(404).json({ error: 'Visit schedule not found' });
 
   visit.status = status;
   res.json({ success: true, visit });
 });
 
-// ==================== THE WORK WE DO / OPERATIONS REQUESTS API ====================
+// ==================== OPERATIONS / WORK REQUESTS API ====================
 
-app.get('/api/work-requests', (_req: Request, res: Response) => {
+// Protected: contains client PII & property addresses
+app.get('/api/work-requests', requireDeveloperAuth, (_req: Request, res: Response) => {
   res.json(workRequestsStore);
 });
 
-app.post('/api/work-requests', (req: Request, res: Response) => {
-  const body = req.body;
-  if (!body.name || !body.phone || !body.serviceType) {
-    return res.status(400).json({ error: 'Name, phone, and service type are required.' });
+app.post('/api/work-requests', publicSubmissionLimiter, (req: Request, res: Response) => {
+  const body = req.body || {};
+  const name = cleanText(body.name, 80);
+  const phone = cleanText(body.phone, 24);
+  const email = cleanText(body.email, 254);
+  const serviceType = cleanText(body.serviceType, 40) as WorkServiceType;
+
+  if (!name || !isValidPhoneFormat(phone) || !(ALLOWED_WORK_SERVICE_TYPES as readonly string[]).includes(serviceType)) {
+    return res.status(400).json({ error: 'Valid name, phone number, and service type are required.' });
+  }
+  if (email && !isValidEmailFormat(email)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
   }
 
   const serviceNames: Record<WorkServiceType, string> = {
@@ -541,40 +797,46 @@ app.post('/api/work-requests', (req: Request, res: Response) => {
     deep_cleaning_movers: 'Move-in Deep Cleaning & Packers Logistics'
   };
 
+  const userType = body.userType === 'landlord' ? 'landlord' : 'tenant';
+
   const newRequest: WorkRequest = {
     id: `wr-${Date.now()}`,
-    serviceType: body.serviceType as WorkServiceType,
-    serviceName: serviceNames[body.serviceType as WorkServiceType] || 'LuckProp Operational Service',
-    name: body.name,
-    email: body.email || '',
-    phone: body.phone,
-    city: body.city || 'Delhi NCR',
-    locality: body.locality,
-    userType: body.userType || 'tenant',
-    preferredDate: body.preferredDate,
-    propertyAddressOrId: body.propertyAddressOrId,
-    details: body.details || '',
+    serviceType,
+    serviceName: serviceNames[serviceType],
+    name,
+    email,
+    phone,
+    city: cleanText(body.city, 60) || 'Delhi NCR',
+    locality: cleanText(body.locality, 80) || undefined,
+    userType,
+    preferredDate: cleanText(body.preferredDate, 30) || undefined,
+    propertyAddressOrId: cleanText(body.propertyAddressOrId, 200) || undefined,
+    details: cleanMultilineText(body.details, 1500),
     status: 'pending',
     createdAt: new Date().toISOString()
   };
 
   workRequestsStore.unshift(newRequest);
+  trimStore(workRequestsStore);
   res.status(201).json(newRequest);
 });
 
-// Update Work Request Status (Admin / Operations)
-app.patch('/api/work-requests/:id/status', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const { status } = req.body;
+app.patch('/api/work-requests/:id/status', requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const status = cleanText(req.body?.status, 20) as WorkRequest['status'];
 
-  const item = workRequestsStore.find(w => w.id === id);
+  if (!(ALLOWED_WORK_STATUSES as readonly string[]).includes(status)) {
+    return res.status(400).json({ error: 'Invalid work request status.' });
+  }
+
+  const item = workRequestsStore.find((w) => w.id === id);
   if (!item) return res.status(404).json({ error: 'Work request not found' });
 
   item.status = status;
   res.json({ success: true, workRequest: item });
 });
 
-// ==================== DUAL-ADMIN NOTIFICATIONS & REQUESTS APIS ====================
+// ==================== ADMIN NOTIFICATIONS & MODERATION APIS ====================
 
 interface AdminNotificationRecord {
   id: string;
@@ -591,9 +853,18 @@ interface AdminNotificationRecord {
   notifiedAdmins: { name: string; email: string; phone?: string; deliveryStatus: string }[];
 }
 
+// Kept strictly private on the server; never echoed in public API responses
 const ADMIN_RECIPIENTS = [
-  { name: 'Admin 1 (Luckprops Support Desk)', email: 'admin@luckprop.in', phone: '+91 99101 3875' },
-  { name: 'Admin 2 (Operations Lead)', email: 'akshatjohn82@gmail.com', phone: '+91 99101 3875' }
+  {
+    name: 'Admin 1 (Luckprops Support Desk)',
+    email: process.env.ADMIN_PRIMARY_EMAIL || 'admin@luckprop.in',
+    phone: process.env.ADMIN_DESK_PHONE || '+91 99101 3875'
+  },
+  {
+    name: 'Admin 2 (Operations Lead)',
+    email: process.env.ADMIN_SECONDARY_EMAIL || 'akshatjohn82@gmail.com',
+    phone: process.env.ADMIN_DESK_PHONE || '+91 99101 3875'
+  }
 ];
 
 let adminNotificationsStore: AdminNotificationRecord[] = [
@@ -609,7 +880,7 @@ let adminNotificationsStore: AdminNotificationRecord[] = [
     userEmail: 'arjun.kapoor@techcorp.in',
     status: 'unread',
     createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map(a => ({ ...a, deliveryStatus: 'delivered' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'delivered' }))
   },
   {
     id: 'notif-2',
@@ -622,94 +893,107 @@ let adminNotificationsStore: AdminNotificationRecord[] = [
     userPhone: '+91 98101 44521',
     status: 'unread',
     createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map(a => ({ ...a, deliveryStatus: 'delivered' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'delivered' }))
   }
 ];
 
-// 1. API to notify both admins that someone is interested in a property
-app.post(['/api/admin/notify-interest', '/api/notify-admin/interest'], (req: Request, res: Response) => {
-  const { propertyId, propertyTitle, userName, userPhone, userEmail, message, type } = req.body;
+// Public interest relay (rate-limited, validated, zero internal email exposure)
+app.post(['/api/admin/notify-interest', '/api/notify-admin/interest'], publicSubmissionLimiter, (req: Request, res: Response) => {
+  const body = req.body || {};
+  const userName = cleanText(body.userName, 80);
+  const userPhone = cleanText(body.userPhone, 24);
+  const userEmail = cleanText(body.userEmail, 254);
+  const propertyId = cleanText(body.propertyId, 80);
+  const propertyTitle = cleanText(body.propertyTitle, 140) || 'Luckprops Rental';
+  const message = cleanMultilineText(body.message, 800);
+  const type = body.type === 'visit' ? 'visit_request' : 'interest';
 
-  if (!userName || !userPhone) {
-    return res.status(400).json({ error: 'User name and phone are required to notify admin.' });
+  if (!userName || !isValidPhoneFormat(userPhone)) {
+    return res.status(400).json({ error: 'Valid name and phone number are required.' });
+  }
+  if (userEmail && !isValidEmailFormat(userEmail)) {
+    return res.status(400).json({ error: 'Invalid email address format.' });
   }
 
   const newNotif: AdminNotificationRecord = {
     id: `notif-${Date.now()}`,
-    type: type === 'visit' ? 'visit_request' : 'interest',
-    title: `Interested User: ${userName} for ${propertyTitle || 'Property'}`,
-    message: `${userName} (${userPhone}${userEmail ? ', ' + userEmail : ''}) is interested in "${propertyTitle || 'Listing #' + propertyId}". Message: "${message || 'Interested in visiting/booking.'}"`,
-    propertyId: propertyId || '',
-    propertyTitle: propertyTitle || 'Luckprops Rental',
+    type,
+    title: `Interested User: ${userName} for ${propertyTitle}`,
+    message: `${userName} (${userPhone}${userEmail ? ', ' + userEmail : ''}) is interested in "${propertyTitle}". Message: "${message || 'Interested in visiting/booking.'}"`,
+    propertyId,
+    propertyTitle,
     userName,
     userPhone,
-    userEmail: userEmail || '',
+    userEmail,
     status: 'unread',
     createdAt: new Date().toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map(admin => ({
+    notifiedAdmins: ADMIN_RECIPIENTS.map((admin) => ({
       ...admin,
       deliveryStatus: 'delivered_sms_and_email'
     }))
   };
 
   adminNotificationsStore.unshift(newNotif);
-
-  console.log(`[DUAL ADMIN ALERT] Dispatched interest notification to both admins:`, {
-    admins: ADMIN_RECIPIENTS.map(a => a.email),
-    property: propertyTitle,
-    user: `${userName} (${userPhone})`
-  });
+  trimStore(adminNotificationsStore);
 
   res.status(201).json({
     success: true,
-    message: 'Both admins have been notified successfully of tenant interest.',
-    notifiedAdmins: ADMIN_RECIPIENTS,
-    notification: newNotif
+    message: 'Your interest has been registered securely. Our team will contact you shortly.',
+    referenceId: newNotif.id
   });
 });
 
-// 2. API to let admins know someone wants to put up their property on website
-app.post(['/api/admin/notify-listing-request', '/api/notify-admin/listing-request'], (req: Request, res: Response) => {
-  const { propertyId, title, city, locality, rent, ownerName, ownerPhone, ownerEmail } = req.body;
+// Public listing request relay (rate-limited, validated, zero internal email exposure)
+app.post(['/api/admin/notify-listing-request', '/api/notify-admin/listing-request'], publicSubmissionLimiter, (req: Request, res: Response) => {
+  const body = req.body || {};
+  const propertyId = cleanText(body.propertyId, 80);
+  const title = cleanText(body.title, 140) || 'Property Listing';
+  const city = cleanText(body.city, 60);
+  const locality = cleanText(body.locality, 80);
+  const rent = cleanOptionalNumber(body.rent, 0, 5000000) ?? 0;
+  const ownerName = cleanText(body.ownerName, 80);
+  const ownerPhone = cleanText(body.ownerPhone, 24);
+  const ownerEmail = cleanText(body.ownerEmail, 254);
+
+  if (!ownerName || !isValidPhoneFormat(ownerPhone)) {
+    return res.status(400).json({ error: 'Valid owner name and phone number are required.' });
+  }
+  if (ownerEmail && !isValidEmailFormat(ownerEmail)) {
+    return res.status(400).json({ error: 'Invalid owner email address.' });
+  }
 
   const newNotif: AdminNotificationRecord = {
     id: `notif-${Date.now()}`,
     type: 'listing_request',
-    title: `New Property Listing Submission: ${title || 'Property'}`,
-    message: `Owner ${ownerName || 'Unknown'} (${ownerPhone || 'No Phone'}) wants to put up property "${title}" in ${locality || ''}, ${city || ''} (₹${rent || 0}/mo) on website. Review and Accept or Reject.`,
-    propertyId: propertyId || '',
-    propertyTitle: title || '',
-    userName: ownerName || '',
-    userPhone: ownerPhone || '',
-    userEmail: ownerEmail || '',
+    title: `New Property Listing Submission: ${title}`,
+    message: `Owner ${ownerName} (${ownerPhone}) submitted property "${title}" in ${locality}, ${city} (₹${rent}/mo). Review and Accept or Reject.`,
+    propertyId,
+    propertyTitle: title,
+    userName: ownerName,
+    userPhone: ownerPhone,
+    userEmail: ownerEmail,
     status: 'unread',
     createdAt: new Date().toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map(admin => ({
+    notifiedAdmins: ADMIN_RECIPIENTS.map((admin) => ({
       ...admin,
       deliveryStatus: 'delivered_portal_and_email'
     }))
   };
 
   adminNotificationsStore.unshift(newNotif);
-
-  console.log(`[DUAL ADMIN ALERT] Dispatched listing request notification to both admins:`, {
-    admins: ADMIN_RECIPIENTS.map(a => a.email),
-    listing: title,
-    city
-  });
+  trimStore(adminNotificationsStore);
 
   res.status(201).json({
     success: true,
-    message: 'Both admins have been notified of new property listing submission.',
-    notifiedAdmins: ADMIN_RECIPIENTS,
-    notification: newNotif
+    message: 'Listing verification request queued securely.',
+    referenceId: newNotif.id
   });
 });
 
-// 3. API for admins to get listing requests easily to accept or reject
-app.get('/api/admin/listing-requests', (_req: Request, res: Response) => {
-  const pending = propertiesStore.filter(p => p.status === 'pending');
-  const allSubmissions = propertiesStore.filter(p => p.status === 'pending' || p.status === 'rejected');
+// Protected: Fetch pending/rejected submissions for moderation
+app.get('/api/admin/listing-requests', requireDeveloperAuth, (_req: Request, res: Response) => {
+  const pending = propertiesStore.filter((p) => p.status === 'pending');
+  const allSubmissions = propertiesStore.filter((p) => p.status === 'pending' || p.status === 'rejected');
   res.json({
     pendingCount: pending.length,
     pending,
@@ -717,10 +1001,10 @@ app.get('/api/admin/listing-requests', (_req: Request, res: Response) => {
   });
 });
 
-// Accept listing request
-app.post(['/api/admin/listing-requests/:id/accept', '/api/properties/:id/accept'], (req: Request, res: Response) => {
-  const { id } = req.params;
-  const prop = propertiesStore.find(p => p.id === id || p.slug === id);
+// Protected: Accept listing request
+app.post(['/api/admin/listing-requests/:id/accept', '/api/properties/:id/accept'], requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const prop = propertiesStore.find((p) => p.id === id || p.slug === id);
   if (!prop) {
     return res.status(404).json({ error: 'Property not found' });
   }
@@ -729,7 +1013,6 @@ app.post(['/api/admin/listing-requests/:id/accept', '/api/properties/:id/accept'
   prop.verified = true;
   prop.updatedAt = new Date().toISOString();
 
-  // Add system admin notification
   adminNotificationsStore.unshift({
     id: `notif-${Date.now()}`,
     type: 'listing_request',
@@ -739,21 +1022,22 @@ app.post(['/api/admin/listing-requests/:id/accept', '/api/properties/:id/accept'
     propertyTitle: prop.title,
     status: 'read',
     createdAt: new Date().toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map(a => ({ ...a, deliveryStatus: 'system_logged' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'system_logged' }))
   });
+  trimStore(adminNotificationsStore);
 
   res.json({
     success: true,
-    message: `Property "${prop.title}" has been accepted and is now published!`,
+    message: `Property "${prop.title}" has been accepted and is now published.`,
     property: prop
   });
 });
 
-// Reject listing request
-app.post(['/api/admin/listing-requests/:id/reject', '/api/properties/:id/reject'], (req: Request, res: Response) => {
-  const { id } = req.params;
-  const { reason } = req.body;
-  const prop = propertiesStore.find(p => p.id === id || p.slug === id);
+// Protected: Reject listing request
+app.post(['/api/admin/listing-requests/:id/reject', '/api/properties/:id/reject'], requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const reason = cleanText(req.body?.reason, 300) || 'Not meeting listing criteria';
+  const prop = propertiesStore.find((p) => p.id === id || p.slug === id);
   if (!prop) {
     return res.status(404).json({ error: 'Property not found' });
   }
@@ -765,23 +1049,44 @@ app.post(['/api/admin/listing-requests/:id/reject', '/api/properties/:id/reject'
     id: `notif-${Date.now()}`,
     type: 'listing_request',
     title: `Listing Rejected: ${prop.title}`,
-    message: `Admin rejected listing "${prop.title}". Reason: ${reason || 'Incomplete documentation or unverified credentials.'}`,
+    message: `Admin rejected listing "${prop.title}". Reason: ${reason}`,
     propertyId: prop.id,
     propertyTitle: prop.title,
     status: 'read',
     createdAt: new Date().toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map(a => ({ ...a, deliveryStatus: 'system_logged' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'system_logged' }))
   });
+  trimStore(adminNotificationsStore);
 
   res.json({
     success: true,
     message: `Property "${prop.title}" has been rejected.`,
     property: prop,
-    reason: reason || 'Not meeting listing criteria'
+    reason
   });
 });
 
-// 4. API to show the location of the place on map
+// Protected: Admin notifications stream
+app.get('/api/admin/notifications', requireDeveloperAuth, (_req: Request, res: Response) => {
+  const unreadCount = adminNotificationsStore.filter((n) => n.status === 'unread').length;
+  res.json({
+    total: adminNotificationsStore.length,
+    unreadCount,
+    notifications: adminNotificationsStore
+  });
+});
+
+app.patch('/api/admin/notifications/:id/read', requireDeveloperAuth, (req: Request, res: Response) => {
+  const id = cleanText(req.params.id, 80);
+  const notif = adminNotificationsStore.find((n) => n.id === id);
+  if (!notif) return res.status(404).json({ error: 'Notification not found' });
+
+  notif.status = 'read';
+  res.json({ success: true, notification: notif });
+});
+
+// ==================== LOCATION & MAPS GROUNDING ====================
+
 const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   noida: { lat: 28.5355, lng: 77.3910 },
   delhi: { lat: 28.6139, lng: 77.2090 },
@@ -798,10 +1103,14 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
 };
 
 app.get('/api/properties/:idOrSlug/location', (req: Request, res: Response) => {
-  const { idOrSlug } = req.params;
-  const property = propertiesStore.find(p => p.id === idOrSlug || p.slug === idOrSlug);
+  const isDev = Boolean(getDeveloperSession(req));
+  const idOrSlug = cleanText(req.params.idOrSlug, 120);
+  const property = propertiesStore.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
 
   if (!property) {
+    return res.status(404).json({ error: 'Property not found' });
+  }
+  if (!isDev && property.status !== 'approved' && property.status !== 'published') {
     return res.status(404).json({ error: 'Property not found' });
   }
 
@@ -834,11 +1143,12 @@ app.get('/api/properties/:idOrSlug/location', (req: Request, res: Response) => {
   });
 });
 
-// General location map-data endpoint
 app.get('/api/location/map-data', (req: Request, res: Response) => {
-  const { address, locality, city } = req.query;
+  const address = cleanText(req.query.address, 120);
+  const locality = cleanText(req.query.locality, 80);
+  const city = cleanText(req.query.city, 60);
   const queryStr = [address, locality, city, 'India'].filter(Boolean).join(', ');
-  const cityKey = String(city || '').toLowerCase().trim();
+  const cityKey = city.toLowerCase();
   const coords = CITY_COORDINATES[cityKey] || { lat: 28.6139, lng: 77.2090 };
   const encoded = encodeURIComponent(queryStr || 'India');
 
@@ -850,27 +1160,58 @@ app.get('/api/location/map-data', (req: Request, res: Response) => {
   });
 });
 
-// ==================== GOOGLE MAPS GROUNDING WITH GEMINI 3.5 FLASH ====================
+// Bounded cache for Maps Grounding
+const mapsGroundingCache = new Map<string, { data: unknown; timestamp: number }>();
+const MAX_GROUNDING_CACHE = 500;
+const ALLOWED_GROUNDING_CATEGORIES = ['all', 'transit', 'groceries', 'dining'] as const;
 
-const mapsGroundingCache = new Map<string, { data: any; timestamp: number }>();
+function buildFallbackPlaces(locality: string, city: string) {
+  return [
+    {
+      title: `${locality} Metro Station / Transit Stop`,
+      uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${locality} Metro Station ${city}`)}`,
+      address: `${locality}, ${city}`,
+      category: 'transit',
+      distance: '800m'
+    },
+    {
+      title: 'City Centre Shopping & Fresh Mart',
+      uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Supermarket near ${locality} ${city}`)}`,
+      address: `Main Market, ${locality}, ${city}`,
+      category: 'groceries',
+      distance: '450m'
+    },
+    {
+      title: 'Multi-Speciality Hospital & Care Clinic',
+      uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Hospital near ${locality} ${city}`)}`,
+      address: `Healthcare Zone, ${locality}, ${city}`,
+      category: 'hospital',
+      distance: '1.2 km'
+    },
+    {
+      title: 'Popular Eateries & Cafes Hub',
+      uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Restaurants near ${locality} ${city}`)}`,
+      address: `Commercial Plaza, ${locality}, ${city}`,
+      category: 'dining',
+      distance: '600m'
+    }
+  ];
+}
 
-app.post('/api/location/maps-grounding', async (req: Request, res: Response) => {
+app.post('/api/location/maps-grounding', mapsGroundingLimiter, async (req: Request, res: Response) => {
+  const body = req.body || {};
+  const locality = cleanText(body.locality, 80) || 'Sector 62';
+  const city = cleanText(body.city, 60) || 'Noida';
+  const address = cleanText(body.address, 120);
+  const rawCat = cleanText(body.category, 20);
+  const category = (ALLOWED_GROUNDING_CATEGORIES as readonly string[]).includes(rawCat) ? rawCat : 'all';
+
+  const cityKey = city.toLowerCase();
+  const defaultCoords = CITY_COORDINATES[cityKey] || { lat: 28.5355, lng: 77.3910 };
+  const lat = cleanOptionalNumber(body.latitude, -90, 90) ?? defaultCoords.lat;
+  const lng = cleanOptionalNumber(body.longitude, -180, 180) ?? defaultCoords.lng;
+
   try {
-    const { 
-      propertyId, 
-      locality = 'Sector 62', 
-      city = 'Noida', 
-      address = '',
-      latitude, 
-      longitude,
-      category = 'all'
-    } = req.body;
-
-    const cityKey = String(city).toLowerCase().trim();
-    const defaultCoords = CITY_COORDINATES[cityKey] || { lat: 28.5355, lng: 77.3910 };
-    const lat = Number(latitude) || defaultCoords.lat;
-    const lng = Number(longitude) || defaultCoords.lng;
-
     const cacheKey = `${lat.toFixed(4)}_${lng.toFixed(4)}_${category}`;
     const cached = mapsGroundingCache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < 1000 * 60 * 30) {
@@ -879,7 +1220,7 @@ app.post('/api/location/maps-grounding', async (req: Request, res: Response) => 
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      const defaultGroundedResponse = {
+      return res.json({
         success: true,
         source: 'curated_grounded_fallback',
         model: 'gemini-3.5-flash',
@@ -887,43 +1228,13 @@ app.post('/api/location/maps-grounding', async (req: Request, res: Response) => 
         city,
         coordinates: { lat, lng },
         summary: `Verified transit and neighbourhood points around ${locality}, ${city}. Key metro connectivity, essential daily grocery markets, hospitals, and dining spots are situated within a 1-2 km radius.`,
-        places: [
-          {
-            title: `${locality} Metro Station / Transit Stop`,
-            uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${locality} Metro Station ${city}`)}`,
-            address: `${locality}, ${city}`,
-            category: 'transit',
-            distance: '800m'
-          },
-          {
-            title: `City Centre Shopping & Fresh Mart`,
-            uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Supermarket near ${locality} ${city}`)}`,
-            address: `Main Market, ${locality}, ${city}`,
-            category: 'groceries',
-            distance: '450m'
-          },
-          {
-            title: `Multi-Speciality Hospital & Care Clinic`,
-            uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Hospital near ${locality} ${city}`)}`,
-            address: `Healthcare Zone, ${locality}, ${city}`,
-            category: 'hospital',
-            distance: '1.2 km'
-          },
-          {
-            title: `Popular Eateries & Cafes Hub`,
-            uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Restaurants near ${locality} ${city}`)}`,
-            address: `Commercial Plaza, ${locality}, ${city}`,
-            category: 'dining',
-            distance: '600m'
-          }
-        ]
-      };
-      return res.json(defaultGroundedResponse);
+        places: buildFallbackPlaces(locality, city)
+      });
     }
 
     const ai = new GoogleGenAI({ apiKey });
     let prompt = `You are a real estate location expert for Luckprops India. Provide a concise, highly factual guide to key transit hubs (Metro, Bus terminus, Railway), supermarkets/groceries, hospitals, parks, and dining options near ${address || locality}, ${locality}, ${city}, India. Give practical commute walking/driving times and highlights for renters.`;
-    
+
     if (category === 'transit') {
       prompt = `List the closest operational metro stations, bus stops, railway stations, and arterial roads near ${locality}, ${city}, India with walking or driving estimates.`;
     } else if (category === 'groceries') {
@@ -949,7 +1260,7 @@ app.post('/api/location/maps-grounding', async (req: Request, res: Response) => 
     });
 
     const summary = response.text || '';
-    const groundingChunks = (response.candidates?.[0]?.groundingMetadata?.groundingChunks as any[]) || [];
+    const groundingChunks = (response.candidates?.[0]?.groundingMetadata?.groundingChunks as Array<Record<string, unknown>>) || [];
 
     const places: Array<{
       title: string;
@@ -960,12 +1271,15 @@ app.post('/api/location/maps-grounding', async (req: Request, res: Response) => 
 
     if (Array.isArray(groundingChunks)) {
       for (const chunk of groundingChunks) {
-        if (chunk?.maps?.uri) {
+        const mapsObj = chunk?.maps as Record<string, unknown> | undefined;
+        const uri = typeof mapsObj?.uri === 'string' ? mapsObj.uri : '';
+        if (uri && isSafeHttpUrl(uri)) {
+          const answerSources = mapsObj?.placeAnswerSources as { reviewSnippets?: Array<{ snippet?: string }> } | undefined;
           places.push({
-            title: chunk.maps.title || 'View Location on Google Maps',
-            uri: chunk.maps.uri,
-            address: chunk.maps.address || `${locality}, ${city}`,
-            reviewSnippets: chunk.maps.placeAnswerSources?.reviewSnippets?.map((r: any) => r.snippet) || []
+            title: cleanText(mapsObj?.title, 120) || 'View Location on Google Maps',
+            uri,
+            address: cleanText(mapsObj?.address, 160) || `${locality}, ${city}`,
+            reviewSnippets: answerSources?.reviewSnippets?.map((r) => cleanText(r?.snippet, 200)).filter(Boolean) || []
           });
         }
       }
@@ -983,77 +1297,278 @@ app.post('/api/location/maps-grounding', async (req: Request, res: Response) => 
       groundingChunksCount: groundingChunks.length
     };
 
+    if (mapsGroundingCache.size >= MAX_GROUNDING_CACHE) {
+      const oldestKey = mapsGroundingCache.keys().next().value;
+      if (oldestKey) mapsGroundingCache.delete(oldestKey);
+    }
     mapsGroundingCache.set(cacheKey, { data: result, timestamp: Date.now() });
     res.json(result);
-  } catch (error: any) {
-    console.error('Gemini Maps Grounding error:', error?.message || error);
-    const { locality = 'Nearby', city = 'City' } = req.body;
+  } catch {
     res.json({
       success: false,
-      error: error?.message || 'Failed to fetch maps grounding',
       fallback: true,
       summary: `Verified transit and neighbourhood points around ${locality}, ${city}. Metro connectivity, daily grocery markets, hospitals, and dining spots are situated within convenient reach.`,
-      places: [
-        {
-          title: `${locality} Metro & Transit Hub`,
-          uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${locality} Metro Station ${city}`)}`,
-          address: `${locality}, ${city}`,
-          category: 'transit'
-        },
-        {
-          title: `Daily Groceries & Fresh Market`,
-          uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Supermarket near ${locality} ${city}`)}`,
-          address: `Main Market, ${locality}, ${city}`,
-          category: 'groceries'
-        },
-        {
-          title: `Healthcare & Care Clinic`,
-          uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Hospital near ${locality} ${city}`)}`,
-          address: `Healthcare Hub, ${locality}, ${city}`,
-          category: 'hospital'
-        },
-        {
-          title: `Local Cafes & Dining Plaza`,
-          uri: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Restaurants near ${locality} ${city}`)}`,
-          address: `Commercial Complex, ${locality}, ${city}`,
-          category: 'dining'
-        }
-      ]
+      places: buildFallbackPlaces(locality, city)
     });
   }
 });
 
-// 5. Admin Notifications feed & mark as read
-app.get('/api/admin/notifications', (_req: Request, res: Response) => {
-  const unreadCount = adminNotificationsStore.filter(n => n.status === 'unread').length;
-  res.json({
-    total: adminNotificationsStore.length,
-    unreadCount,
-    notifications: adminNotificationsStore
+// ==================== PUBLIC & STAFF AUTHENTICATION API ====================
+
+interface StoredUserAccount {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'renter' | 'owner';
+  salt: string;
+  hash: string;
+  createdAt: string;
+}
+
+interface UserSessionRecord {
+  token: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'renter' | 'owner';
+  expiresAt: number;
+}
+
+const USER_COOKIE_NAME = '__luckprops_user_session';
+const USER_SESSION_MS = 24 * 60 * 60 * 1000;
+const userAccountsStore = new Map<string, StoredUserAccount>();
+const activeUserSessions = new Map<string, UserSessionRecord>();
+
+const authRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 15,
+  message: 'Too many authentication attempts. Please wait a few minutes and try again.'
+});
+
+function formatClientEmail(email: string): string {
+  const lower = email.trim().toLowerCase();
+  if (lower.endsWith('@gmail.com')) {
+    return maskEmail(lower);
+  }
+  return lower;
+}
+
+function getActiveUserSession(req: Request): UserSessionRecord | null {
+  const now = Date.now();
+  for (const [k, s] of activeUserSessions.entries()) {
+    if (s.expiresAt <= now) activeUserSessions.delete(k);
+  }
+  const token = req.cookies?.[USER_COOKIE_NAME];
+  if (typeof token !== 'string' || token.length < 32) return null;
+  const session = activeUserSessions.get(token);
+  if (!session || session.expiresAt <= now) {
+    activeUserSessions.delete(token);
+    return null;
+  }
+  return session;
+}
+
+app.post('/api/auth/login', authRateLimiter, (req: Request, res: Response) => {
+  const emailRaw = cleanText(req.body?.email, 254).toLowerCase();
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const requestedRole = req.body?.role === 'owner' ? 'owner' : 'renter';
+
+  if (!emailRaw || !isValidEmailFormat(emailRaw) || !password || password.length > 256) {
+    return res.status(400).json({ error: 'Valid email address and password are required.' });
+  }
+
+  // Authorized developer accounts verify strictly against server scrypt digests
+  if ((AUTHORIZED_DEVELOPERS as readonly string[]).includes(emailRaw)) {
+    const devResult = verifyAndCreateDeveloperSession(emailRaw, password, req, res);
+    if ('error' in devResult) {
+      return res.status(devResult.status).json({ error: devResult.error });
+    }
+    return res.json({
+      authenticated: true,
+      user: {
+        id: `usr-dev-${devResult.session.createdAt}`,
+        name: devResult.profile.name,
+        email: maskEmail(emailRaw),
+        phone: '+91 99101 3875',
+        role: 'dev',
+        city: 'Delhi NCR',
+        savedPropertyIds: ['prop-1', 'prop-2']
+      }
+    });
+  }
+
+  const account = userAccountsStore.get(emailRaw);
+  if (!account) {
+    return res.status(401).json({
+      error: 'Invalid email or password. Please verify your credentials or create an account.'
+    });
+  }
+
+  const testHash = hashPassword(password, account.salt);
+  let valid = false;
+  try {
+    valid = crypto.timingSafeEqual(Buffer.from(testHash, 'hex'), Buffer.from(account.hash, 'hex'));
+  } catch {
+    valid = false;
+  }
+
+  if (!valid) {
+    return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+
+  // Prevent session fixation
+  const priorToken = req.cookies?.[USER_COOKIE_NAME];
+  if (typeof priorToken === 'string' && priorToken.length > 0) {
+    activeUserSessions.delete(priorToken);
+  }
+
+  const activeRole = requestedRole === 'owner' || account.role === 'owner' ? requestedRole : 'renter';
+  account.role = activeRole;
+
+  if (activeUserSessions.size >= MAX_STORE_RECORDS) {
+    const oldest = activeUserSessions.keys().next().value;
+    if (oldest) activeUserSessions.delete(oldest);
+  }
+
+  const token = crypto.randomBytes(32).toString('hex');
+  const session: UserSessionRecord = {
+    token,
+    userId: account.id,
+    name: account.name,
+    email: account.email,
+    phone: account.phone,
+    role: activeRole,
+    expiresAt: Date.now() + USER_SESSION_MS
+  };
+  activeUserSessions.set(token, session);
+  res.cookie(USER_COOKIE_NAME, token, { ...getDevCookieOptions(req, true), maxAge: USER_SESSION_MS });
+
+  return res.json({
+    authenticated: true,
+    user: {
+      id: account.id,
+      name: account.name,
+      email: formatClientEmail(account.email),
+      phone: account.phone,
+      role: activeRole,
+      savedPropertyIds: []
+    }
   });
 });
 
-app.patch('/api/admin/notifications/:id/read', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const notif = adminNotificationsStore.find(n => n.id === id);
-  if (!notif) return res.status(404).json({ error: 'Notification not found' });
+app.post('/api/auth/register', authRateLimiter, (req: Request, res: Response) => {
+  const name = cleanText(req.body?.name, 80);
+  const emailRaw = cleanText(req.body?.email, 254).toLowerCase();
+  const phone = cleanText(req.body?.phone, 24);
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const role: 'renter' | 'owner' = req.body?.role === 'owner' ? 'owner' : 'renter';
 
-  notif.status = 'read';
-  res.json({ success: true, notification: notif });
+  if (!name || name.length < 2 || !isValidEmailFormat(emailRaw) || !isValidPhoneFormat(phone)) {
+    return res.status(400).json({ error: 'Valid full name, email address, and mobile number are required.' });
+  }
+  if (!password || password.length < 8 || password.length > 256) {
+    return res.status(400).json({ error: 'Please create a password with at least 8 characters.' });
+  }
+  if ((AUTHORIZED_DEVELOPERS as readonly string[]).includes(emailRaw) || userAccountsStore.has(emailRaw)) {
+    return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+  }
+
+  const salt = crypto.randomBytes(32).toString('hex');
+  const hash = hashPassword(password, salt);
+  const account: StoredUserAccount = {
+    id: `usr-${Date.now()}`,
+    name,
+    email: emailRaw,
+    phone,
+    role,
+    salt,
+    hash,
+    createdAt: new Date().toISOString()
+  };
+
+  if (userAccountsStore.size >= MAX_STORE_RECORDS) {
+    const oldest = userAccountsStore.keys().next().value;
+    if (oldest) userAccountsStore.delete(oldest);
+  }
+  userAccountsStore.set(emailRaw, account);
+
+  const token = crypto.randomBytes(32).toString('hex');
+  activeUserSessions.set(token, {
+    token,
+    userId: account.id,
+    name: account.name,
+    email: account.email,
+    phone: account.phone,
+    role: account.role,
+    expiresAt: Date.now() + USER_SESSION_MS
+  });
+  res.cookie(USER_COOKIE_NAME, token, { ...getDevCookieOptions(req, true), maxAge: USER_SESSION_MS });
+
+  return res.status(201).json({
+    authenticated: true,
+    user: {
+      id: account.id,
+      name: account.name,
+      email: formatClientEmail(account.email),
+      phone: account.phone,
+      role: account.role,
+      savedPropertyIds: []
+    }
+  });
+});
+
+app.get('/api/auth/session', (req: Request, res: Response) => {
+  const devSession = getDeveloperSession(req);
+  if (devSession) {
+    return res.json({
+      authenticated: true,
+      user: {
+        id: `usr-dev-${devSession.createdAt}`,
+        name: devSession.name,
+        email: maskEmail(devSession.email),
+        phone: '+91 99101 3875',
+        role: 'dev',
+        city: 'Delhi NCR',
+        savedPropertyIds: ['prop-1', 'prop-2']
+      }
+    });
+  }
+
+  const userSession = getActiveUserSession(req);
+  if (userSession) {
+    return res.json({
+      authenticated: true,
+      user: {
+        id: userSession.userId,
+        name: userSession.name,
+        email: formatClientEmail(userSession.email),
+        phone: userSession.phone,
+        role: userSession.role,
+        savedPropertyIds: []
+      }
+    });
+  }
+
+  return res.json({ authenticated: false, user: null });
+});
+
+app.post('/api/auth/logout', (req: Request, res: Response) => {
+  const userToken = req.cookies?.[USER_COOKIE_NAME];
+  if (typeof userToken === 'string' && userToken.length > 0) {
+    activeUserSessions.delete(userToken);
+  }
+  res.clearCookie(USER_COOKIE_NAME, getDevCookieOptions(req, false));
+  return handleDeveloperLogout(req, res);
 });
 
 // ==================== PRIVATE DEVELOPER AUTHENTICATION PORTAL ====================
 
-// Public dev login endpoint (rate-limited, generic error responses, sets HttpOnly cookie)
 app.post('/api/dev/login', handleDeveloperLogin);
-
-// Current developer session check & security alerts
 app.get('/api/dev/session', handleDeveloperSessionCheck);
-
-// Developer logout endpoint (revokes session token & clears cookie)
 app.post('/api/dev/logout', handleDeveloperLogout);
 
-// Protected Developer-Only System & Security Audit endpoint
 app.get('/api/dev/security-audit', requireDeveloperAuth, (_req: Request, res: Response) => {
   res.json({
     success: true,
@@ -1071,10 +1586,22 @@ app.get('/api/dev/security-audit', requireDeveloperAuth, (_req: Request, res: Re
   });
 });
 
-// Protected Developer-Only clear failed login alerts
 app.post('/api/dev/clear-failed-alerts', requireDeveloperAuth, (_req: Request, res: Response) => {
   clearFailedLoginAlerts();
   res.json({ success: true, message: 'Failed login attempt alerts cleared.' });
+});
+
+// Reject any unknown /api/* route with JSON 404 (never fall through to SPA HTML)
+app.all('/api/*', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+// Safe malformed JSON / Express error handler (prevents stack trace leakage)
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Malformed JSON request body.' });
+  }
+  return res.status(500).json({ error: 'An unexpected server error occurred.' });
 });
 
 // ==================== VITE MIDDLEWARE / STATIC FILES ====================
@@ -1086,7 +1613,6 @@ async function startServer() {
   const isProduction = process.env.NODE_ENV === 'production' || (!isDevScript && hasDist);
 
   if (!isProduction) {
-    // Development mode: attach Vite as Express middleware
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1094,8 +1620,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    // Production mode: serve built assets from dist directory
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, { dotfiles: 'deny' }));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.resolve(distPath, 'index.html'));
     });
@@ -1104,17 +1629,17 @@ async function startServer() {
   const isPipeOrSocket = typeof PORT === 'string' && isNaN(Number(PORT));
   if (isPipeOrSocket) {
     app.listen(PORT, () => {
-      console.log(`[LuckProps Full-Stack Server] listening on pipe/socket: ${PORT}`);
+      console.log(`[LuckProps Server] listening on pipe/socket`);
     });
   } else {
     const portNumber = Number(PORT) || 3000;
     app.listen(portNumber, '0.0.0.0', () => {
-      console.log(`[LuckProps Full-Stack Server] running on http://0.0.0.0:${portNumber} (${isProduction ? 'Production' : 'Development'})`);
+      console.log(`[LuckProps Server] running on http://0.0.0.0:${portNumber} (${isProduction ? 'Production' : 'Development'})`);
     });
   }
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start server:', err);
+  console.error('Failed to start server:', err instanceof Error ? err.message : 'Unknown startup error');
   process.exit(1);
 });

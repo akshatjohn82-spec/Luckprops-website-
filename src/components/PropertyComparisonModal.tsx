@@ -475,7 +475,7 @@ export const PropertyComparisonModal: React.FC<PropertyComparisonModalProps> = (
         {/* Footer Note */}
         <div className="p-3.5 bg-zinc-50 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-2 shrink-0">
           <p>
-            Zero brokerage on all listings • Contact Desk: <strong className="text-zinc-800">{CONTACT_PHONE}</strong>
+            Direct verified listings • Contact Desk: <strong className="text-zinc-800">{CONTACT_PHONE}</strong>
           </p>
           <div className="flex items-center gap-3">
             <button

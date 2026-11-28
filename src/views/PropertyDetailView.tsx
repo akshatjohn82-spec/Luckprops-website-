@@ -567,9 +567,9 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 </span>
               </div>
               <div className="flex justify-between text-zinc-600">
-                <span>Brokerage Fee</span>
+                <span>Direct Listing Fee</span>
                 <span className="font-semibold text-emerald-800">
-                  {property.brokerage === 0 ? '₹0 (Zero Brokerage)' : `₹${property.brokerage}`}
+                  {property.brokerage === 0 ? '₹0 (Free Direct Owner)' : `₹${property.brokerage}`}
                 </span>
               </div>
             </div>

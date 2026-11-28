@@ -249,7 +249,7 @@ export const DeveloperPortalView: React.FC<DeveloperPortalViewProps> = ({ naviga
                   {developer.name}
                 </span>
                 <span className="text-[10px] font-mono text-zinc-400 truncate max-w-[200px]">
-                  {developer.email}
+                  {developer.role}
                 </span>
               </div>
 
@@ -398,16 +398,16 @@ export const DeveloperPortalView: React.FC<DeveloperPortalViewProps> = ({ naviga
                 <div className="p-2.5 rounded-lg bg-[#080B09] border border-zinc-800 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="text-zinc-200">akshatjohn82@gmail.com</span>
+                    <span className="text-zinc-200">Core Systems Account (Protected)</span>
                   </div>
                   <span className="text-[10px] text-emerald-400 font-sans font-semibold">Lead Dev</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-[#080B09] border border-zinc-800 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="text-zinc-200">Vikasprofighter@gmail.com</span>
+                    <span className="text-zinc-200">Security &amp; Ops Account (Protected)</span>
                   </div>
-                  <span className="text-[10px] text-emerald-400 font-sans font-semibold">Security & Ops</span>
+                  <span className="text-[10px] text-emerald-400 font-sans font-semibold">Security &amp; Ops</span>
                 </div>
               </div>
               <div className="text-[11px] text-zinc-500 pt-1">
@@ -565,7 +565,7 @@ export const DeveloperPortalView: React.FC<DeveloperPortalViewProps> = ({ naviga
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-[#090C0B] border border-zinc-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl text-xs font-medium text-zinc-100 placeholder-zinc-600 focus:outline-hidden transition-all"
-                placeholder="developer@gmail.com"
+                placeholder="Enter authorized email"
               />
             </div>
 

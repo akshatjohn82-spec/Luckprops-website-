@@ -1,8 +1,17 @@
 # Robots.txt for Luckprops - Apne Ghar Jesa Kuch Nahi
 User-agent: *
 Allow: /
+Allow: /properties
+Allow: /pgs
+Allow: /flats
+Allow: /locations
+Allow: /how-it-works
+Allow: /work-we-do
+Allow: /list-property
 Disallow: /admin
+Disallow: /developer-login
+Disallow: /developer-portal
 Disallow: /api/
 
-# Host & Sitemap
+# Sitemap
 Sitemap: https://luckprops.in/sitemap.xml
