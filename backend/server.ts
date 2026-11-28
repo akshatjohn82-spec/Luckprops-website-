@@ -9,8 +9,8 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import crypto from 'crypto';
 import cookieParser from 'cookie-parser';
-import { SEED_PROPERTIES } from './src/data/properties.ts';
-import { INDIA_LOCATIONS, getAllCities } from './src/data/locations.ts';
+import { SEED_PROPERTIES } from '../frontend/src/data/properties.ts';
+import { INDIA_LOCATIONS, getAllCities } from '../frontend/src/data/locations.ts';
 import type {
   Property,
   PropertyEnquiry,
@@ -18,7 +18,7 @@ import type {
   WorkRequest,
   ListingStatus,
   WorkServiceType
-} from './src/types.ts';
+} from '../frontend/src/types.ts';
 import {
   AUTHORIZED_DEVELOPERS,
   initializeDeveloperCredentials,
@@ -33,7 +33,7 @@ import {
   maskEmail,
   getSecurityAuditData,
   clearFailedLoginAlerts
-} from './server/devAuth.ts';
+} from './devAuth.ts';
 import {
   createRateLimiter,
   securityHeadersAndCorsMiddleware,
@@ -55,10 +55,12 @@ import {
   isValidPhoneFormat,
   isSafeHttpUrl,
   sanitizeStringArray
-} from './server/security.ts';
+} from './security.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+const FRONTEND_DIR = path.resolve(ROOT_DIR, 'frontend');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -98,7 +100,7 @@ app.use('/api', apiGlobalLimiter);
 
 // Explicit SEO crawler endpoints (served in both dev and production)
 app.get('/robots.txt', (_req: Request, res: Response) => {
-  const robotsPath = path.resolve(__dirname, 'public', 'robots.txt');
+  const robotsPath = path.resolve(FRONTEND_DIR, 'public', 'robots.txt');
   if (fs.existsSync(robotsPath)) {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -108,7 +110,7 @@ app.get('/robots.txt', (_req: Request, res: Response) => {
 });
 
 app.get('/sitemap.xml', (_req: Request, res: Response) => {
-  const sitemapPath = path.resolve(__dirname, 'public', 'sitemap.xml');
+  const sitemapPath = path.resolve(FRONTEND_DIR, 'public', 'sitemap.xml');
   if (fs.existsSync(sitemapPath)) {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -118,12 +120,12 @@ app.get('/sitemap.xml', (_req: Request, res: Response) => {
 });
 
 // Direct static serving of public assets
-app.use('/assets', express.static(path.resolve(__dirname, 'public/assets'), {
+app.use('/assets', express.static(path.resolve(FRONTEND_DIR, 'public/assets'), {
   maxAge: '7d',
   immutable: true,
   dotfiles: 'deny'
 }));
-app.use(express.static(path.resolve(__dirname, 'public'), {
+app.use(express.static(path.resolve(FRONTEND_DIR, 'public'), {
   maxAge: '1d',
   dotfiles: 'deny'
 }));
@@ -1607,7 +1609,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 // ==================== VITE MIDDLEWARE / STATIC FILES ====================
 
 async function startServer() {
-  const distPath = path.resolve(__dirname, 'dist');
+  const distPath = path.resolve(ROOT_DIR, 'dist');
   const hasDist = fs.existsSync(path.resolve(distPath, 'index.html'));
   const isDevScript = process.env.npm_lifecycle_event === 'dev';
   const isProduction = process.env.NODE_ENV === 'production' || (!isDevScript && hasDist);
@@ -1615,6 +1617,7 @@ async function startServer() {
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
+      configFile: path.resolve(ROOT_DIR, 'vite.config.ts'),
       server: { middlewareMode: true },
       appType: 'spa'
     });

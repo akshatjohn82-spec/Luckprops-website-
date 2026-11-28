@@ -6,7 +6,7 @@ import type {
   AvailabilityStatus,
   WorkServiceType,
   WorkRequest
-} from '../src/types.ts';
+} from '../frontend/src/types.ts';
 
 // ==================== RATE LIMITING ====================
 
@@ -235,6 +235,7 @@ export function blockSensitivePathsMiddleware(req: Request, res: Response, next:
     normalized.startsWith('/.aistudio') ||
     normalized === '/.htaccess' ||
     normalized === '/.ds_store' ||
+    normalized.startsWith('/backend/') ||
     normalized.startsWith('/server/') ||
     normalized === '/server.ts' ||
     normalized === '/server.js' ||
