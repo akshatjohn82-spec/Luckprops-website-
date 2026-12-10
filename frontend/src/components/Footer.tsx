@@ -12,12 +12,9 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
     { name: 'Noida', path: '/locations/noida' },
     { name: 'Gurgaon', path: '/locations/gurgaon' },
     { name: 'Bangalore', path: '/locations/bangalore' },
-    { name: 'Mumbai', path: '/locations/mumbai' },
     { name: 'Kolkata', path: '/locations/kolkata' },
     { name: 'Ahmedabad', path: '/locations/ahmedabad' },
-    { name: 'Chandigarh', path: '/locations/chandigarh' },
-    { name: 'Indore', path: '/locations/indore' },
-    { name: 'Dehradun', path: '/locations/dehradun' }
+    { name: 'Chandigarh', path: '/locations/chandigarh' }
   ];
 
   return (

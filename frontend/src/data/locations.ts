@@ -92,32 +92,6 @@ export const INDIA_LOCATIONS: LocationHierarchy[] = [
     ]
   },
   {
-    stateId: 'MH',
-    stateName: 'Maharashtra',
-    cities: [
-      {
-        cityId: 'mumbai',
-        cityName: 'Mumbai',
-        isPopular: true,
-        image: 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=800&q=80',
-        localities: [
-          'Bandra West',
-          'Andheri West',
-          'Andheri East',
-          'Powai',
-          'Juhu',
-          'BKC (Bandra Kurla Complex)',
-          'Worli',
-          'Lower Parel',
-          'Goregaon East',
-          'Malad West',
-          'Thane West',
-          'Navi Mumbai - Vashi'
-        ]
-      }
-    ]
-  },
-  {
     stateId: 'GJ',
     stateName: 'Gujarat',
     cities: [
@@ -156,46 +130,6 @@ export const INDIA_LOCATIONS: LocationHierarchy[] = [
           'Mohali Phase 7',
           'Mohali Sector 70',
           'Panchkula Sector 20'
-        ]
-      }
-    ]
-  },
-  {
-    stateId: 'MP',
-    stateName: 'Madhya Pradesh',
-    cities: [
-      {
-        cityId: 'indore',
-        cityName: 'Indore',
-        isPopular: true,
-        image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&q=80',
-        localities: [
-          'Vijay Nagar',
-          'Palasia',
-          'AB Road',
-          'Bhawarkua',
-          'Mahalaxmi Nagar',
-          'Silicon City'
-        ]
-      }
-    ]
-  },
-  {
-    stateId: 'UK',
-    stateName: 'Uttarakhand',
-    cities: [
-      {
-        cityId: 'dehradun',
-        cityName: 'Dehradun',
-        isPopular: true,
-        image: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80',
-        localities: [
-          'Rajpur Road',
-          'Chakrata Road',
-          'Sahastradhara Road',
-          'Dalanwala',
-          'Vasant Vihar',
-          'Clement Town'
         ]
       }
     ]

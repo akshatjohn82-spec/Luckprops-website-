@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { UserRole } from '../types';
@@ -8,8 +8,7 @@ import {
   ShieldCheck, 
   User, 
   Building2, 
-  Eye,
-  EyeOff,
+  Lock,
   ArrowRight, 
   ArrowLeft, 
   Mail, 
@@ -25,8 +24,7 @@ export const AuthModal: React.FC = () => {
   const [mode, setMode] = useState<'signin' | 'register' | 'forgot'>('signin');
   const [role, setRole] = useState<UserRole>('renter');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [authError, setAuthError] = useState('');
@@ -37,21 +35,28 @@ export const AuthModal: React.FC = () => {
 
   if (!isAuthModalOpen) return null;
 
+  const clearPasswordField = () => {
+    if (passwordInputRef.current) {
+      passwordInputRef.current.value = '';
+    }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
 
-    if (!email.trim() || !password) {
+    const rawPassword = passwordInputRef.current?.value || '';
+    if (!email.trim() || !rawPassword) {
       setAuthError('Please enter both your email address and password.');
       return;
     }
 
+    clearPasswordField();
     setIsSubmitting(true);
-    const result = await login(email, password, role);
+    const result = await login(email, rawPassword, role);
     setIsSubmitting(false);
 
     if (result.success) {
-      setPassword('');
       showToast('Signed in successfully', 'Welcome back to Luckprops!', 'success');
     } else {
       setAuthError(result.error || 'Invalid email or password.');
@@ -62,22 +67,23 @@ export const AuthModal: React.FC = () => {
     e.preventDefault();
     setAuthError('');
 
-    if (!name.trim() || !email.trim() || !phone.trim() || !password) {
+    const rawPassword = passwordInputRef.current?.value || '';
+    if (!name.trim() || !email.trim() || !phone.trim() || !rawPassword) {
       setAuthError('Please fill all required fields including password.');
       return;
     }
 
-    if (password.length < 8) {
+    if (rawPassword.length < 8) {
       setAuthError('Password must be at least 8 characters long.');
       return;
     }
 
+    clearPasswordField();
     setIsSubmitting(true);
-    const result = await register(name, email, phone, password, role);
+    const result = await register(name, email, phone, rawPassword, role);
     setIsSubmitting(false);
 
     if (result.success) {
-      setPassword('');
       showToast('Account created successfully', `Welcome to Luckprops, ${name}!`, 'success');
     } else {
       setAuthError(result.error || 'Unable to create account.');
@@ -105,8 +111,7 @@ export const AuthModal: React.FC = () => {
   const resetModalState = () => {
     setMode('signin');
     setAuthError('');
-    setPassword('');
-    setShowPassword(false);
+    clearPasswordField();
     setIsForgotSubmitted(false);
     setIsForgotLoading(false);
     closeAuthModal();
@@ -136,6 +141,7 @@ export const AuthModal: React.FC = () => {
             <div className="flex border-b border-zinc-200 mb-5">
               <button
                 onClick={() => {
+                  clearPasswordField();
                   setMode('signin');
                   setAuthError('');
                 }}
@@ -149,6 +155,7 @@ export const AuthModal: React.FC = () => {
               </button>
               <button
                 onClick={() => {
+                  clearPasswordField();
                   setMode('register');
                   setAuthError('');
                 }}
@@ -296,22 +303,19 @@ export const AuthModal: React.FC = () => {
                 </div>
                 <div className="relative">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    ref={passwordInputRef}
+                    type="password"
                     required
                     autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
                     className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-zinc-300 rounded-xl text-xs font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:ring-1 focus:ring-[#0F3D2E]"
                     placeholder="Enter your password"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-zinc-400 hover:text-zinc-700 p-0.5 cursor-pointer"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  <span
+                    className="absolute right-3 top-2.5 text-zinc-400 p-0.5 pointer-events-none"
+                    title="Protected masked input"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    <Lock className="w-4 h-4" />
+                  </span>
                 </div>
               </div>
 
@@ -385,23 +389,20 @@ export const AuthModal: React.FC = () => {
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">Password *</label>
                 <div className="relative">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    ref={passwordInputRef}
+                    type="password"
                     required
                     minLength={8}
                     autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
                     className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-zinc-300 rounded-xl text-xs font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:ring-1 focus:ring-[#0F3D2E]"
                     placeholder="Minimum 8 characters"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-zinc-400 hover:text-zinc-700 p-0.5 cursor-pointer"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  <span
+                    className="absolute right-3 top-2.5 text-zinc-400 p-0.5 pointer-events-none"
+                    title="Protected masked input"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    <Lock className="w-4 h-4" />
+                  </span>
                 </div>
               </div>
 

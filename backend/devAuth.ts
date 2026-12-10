@@ -1,5 +1,13 @@
 import crypto from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
+import {
+  getClientIpAddress,
+  hashIpAddress,
+  maskClientIp,
+  getWebsiteBlockStatus,
+  recordLoginAttemptAndCheckBlock,
+  decryptCredentialEnvelope
+} from './security.ts';
 
 export interface DeveloperSession {
   token: string;
@@ -55,8 +63,8 @@ const failedAttemptsLog: FailedLoginAttempt[] = [];
 const ipRateLimits = new Map<string, { count: number; resetAt: number }>();
 const lastLoginTimestamps = new Map<string, string>();
 
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_FAILED_ATTEMPTS = 4;
+const LOCKOUT_DURATION_MS = 30 * 60 * 1000; // 30 minutes
 const SESSION_DURATION_MS = 8 * 60 * 60 * 1000; // 8 hours
 const MAX_ACTIVE_SESSIONS = 500;
 const MAX_IP_LIMIT_ENTRIES = 5000;
@@ -65,6 +73,18 @@ const COOKIE_NAME = '__luckprops_dev_session';
 
 export function hashPassword(password: string, salt: string): string {
   return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+
+export function hashPasswordAsync(password: string, salt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(derivedKey.toString('hex'));
+      }
+    });
+  });
 }
 
 function registerAccountCredential(email: string, rawPassword: string | undefined, envVarName: string): boolean {
@@ -129,19 +149,19 @@ export function purgeExpiredSessions() {
       activeSessions.delete(token);
     }
   }
-  for (const [ip, entry] of ipRateLimits.entries()) {
+  for (const [ipHash, entry] of ipRateLimits.entries()) {
     if (entry.resetAt <= now) {
-      ipRateLimits.delete(ip);
+      ipRateLimits.delete(ipHash);
     }
   }
 }
 
+setInterval(() => {
+  purgeExpiredSessions();
+}, 30 * 1000).unref();
+
 export function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0].trim().slice(0, 64);
-  }
-  return (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
+  return getClientIpAddress(req);
 }
 
 export function isHttpsRequest(req: Request): boolean {
@@ -176,10 +196,10 @@ export function maskEmail(email: string): string {
   return `${visible}***@protected`;
 }
 
-function recordFailedAttempt(ip: string, attemptedEmail: string, userAgent: string) {
+function recordFailedAttempt(rawIp: string, attemptedEmail: string, userAgent: string) {
   const entry: FailedLoginAttempt = {
     id: `fail-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-    ip,
+    ip: maskClientIp(rawIp),
     attemptedEmail: attemptedEmail ? maskEmail(attemptedEmail) : 'unknown',
     timestamp: new Date().toISOString(),
     userAgent: userAgent.replace(/[\r\n]/g, ' ').slice(0, 120)
@@ -191,8 +211,10 @@ function recordFailedAttempt(ip: string, attemptedEmail: string, userAgent: stri
   }
 }
 
-function registerFailedAttempt(ip: string, email: string, userAgent: string) {
+function registerFailedAttempt(rawIp: string, email: string, userAgent: string) {
   const now = Date.now();
+  const ipHash = hashIpAddress(rawIp);
+
   if (ipRateLimits.size >= MAX_IP_LIMIT_ENTRIES) {
     purgeExpiredSessions();
     if (ipRateLimits.size >= MAX_IP_LIMIT_ENTRIES) {
@@ -200,42 +222,76 @@ function registerFailedAttempt(ip: string, email: string, userAgent: string) {
       if (oldestKey) ipRateLimits.delete(oldestKey);
     }
   }
-  const existing = ipRateLimits.get(ip);
+  const existing = ipRateLimits.get(ipHash);
   const ipEntry = existing && existing.resetAt > now
     ? existing
     : { count: 0, resetAt: now + LOCKOUT_DURATION_MS };
   ipEntry.count += 1;
-  ipRateLimits.set(ip, ipEntry);
+  ipRateLimits.set(ipHash, ipEntry);
 
-  recordFailedAttempt(ip, email, userAgent);
+  recordFailedAttempt(rawIp, email, userAgent);
 }
+
+export type DevVerifyFailure = {
+  ok: false;
+  status: 400 | 401 | 403 | 429;
+  error: string;
+  blocked?: boolean;
+  retryAfterSeconds?: number;
+  blockedUntil?: string;
+};
 
 /**
  * Shared credential verification for developer accounts (used by both /api/dev/login and /api/auth/login)
  */
-export function verifyAndCreateDeveloperSession(
+export async function verifyAndCreateDeveloperSession(
   email: string,
   password: string,
   req: Request,
   res: Response
-):
+): Promise<
   | { ok: true; session: DeveloperSession; profile: { name: string; role: string }; previousLoginTime: string }
-  | { ok: false; status: 400 | 401 | 429; error: string } {
-  purgeExpiredSessions();
+  | DevVerifyFailure
+> {
 
-  const ip = getClientIp(req);
+  const existingBlock = getWebsiteBlockStatus(req);
+  if (existingBlock.blocked) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+      blocked: true,
+      retryAfterSeconds: existingBlock.retryAfterSeconds,
+      blockedUntil: new Date(existingBlock.blockedUntil).toISOString()
+    };
+  }
+
+  const rawIp = getClientIpAddress(req);
+  const ipHash = hashIpAddress(rawIp);
   const userAgent = String(req.headers['user-agent'] || 'unknown');
   const now = Date.now();
 
-  const ipLimit = ipRateLimits.get(ip);
-  if (ipLimit && ipLimit.resetAt > now && ipLimit.count >= MAX_FAILED_ATTEMPTS) {
-    recordFailedAttempt(ip, 'rate-limited-ip', userAgent);
-    return {
-      ok: false,
-      status: 429,
-      error: 'Too many authentication attempts. Please wait 15 minutes before trying again.'
-    };
-  }
+  const handleFailure = (
+    status: 400 | 401,
+    error: string,
+    loggedEmail?: string
+  ): DevVerifyFailure => {
+    if (loggedEmail !== undefined) {
+      registerFailedAttempt(rawIp, loggedEmail, userAgent);
+    }
+    const blockState = recordLoginAttemptAndCheckBlock(req, res, false);
+    if (blockState.blocked) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+        blocked: true,
+        retryAfterSeconds: blockState.retryAfterSeconds,
+        blockedUntil: new Date(blockState.blockedUntil).toISOString()
+      };
+    }
+    return { ok: false, status, error };
+  };
 
   if (
     typeof email !== 'string' ||
@@ -245,7 +301,7 @@ export function verifyAndCreateDeveloperSession(
     email.length > 254 ||
     password.length > 256
   ) {
-    return { ok: false, status: 400, error: 'Valid email and password are required.' };
+    return handleFailure(400, 'Valid email and password are required.');
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -253,24 +309,14 @@ export function verifyAndCreateDeveloperSession(
   const creds = credentialsStore.get(normalizedEmail);
 
   if (!isAuthorizedDev || !creds) {
-    registerFailedAttempt(ip, normalizedEmail, userAgent);
-    return {
-      ok: false,
-      status: 401,
-      error: 'Invalid credentials or account temporarily restricted.'
-    };
+    return handleFailure(401, 'Invalid credentials or account temporarily restricted.', normalizedEmail);
   }
 
   if (creds.lockoutUntil > now) {
-    registerFailedAttempt(ip, normalizedEmail, userAgent);
-    return {
-      ok: false,
-      status: 401,
-      error: 'Invalid credentials or account temporarily restricted.'
-    };
+    return handleFailure(401, 'Invalid credentials or account temporarily restricted.', normalizedEmail);
   }
 
-  const testHash = hashPassword(password, creds.salt);
+  const testHash = await hashPasswordAsync(password, creds.salt);
   let isPasswordValid = false;
   try {
     isPasswordValid = crypto.timingSafeEqual(
@@ -287,11 +333,19 @@ export function verifyAndCreateDeveloperSession(
       creds.lockoutUntil = now + LOCKOUT_DURATION_MS;
       creds.failedAttempts = 0;
     }
-    registerFailedAttempt(ip, normalizedEmail, userAgent);
+    return handleFailure(401, 'Invalid credentials or account temporarily restricted.', normalizedEmail);
+  }
+
+  // Enforce repeated-login detection across all login paths even on valid credentials
+  const attemptState = recordLoginAttemptAndCheckBlock(req, res, true);
+  if (attemptState.blocked) {
     return {
       ok: false,
-      status: 401,
-      error: 'Invalid credentials or account temporarily restricted.'
+      status: 403,
+      error: 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+      blocked: true,
+      retryAfterSeconds: attemptState.retryAfterSeconds,
+      blockedUntil: new Date(attemptState.blockedUntil).toISOString()
     };
   }
 
@@ -302,7 +356,7 @@ export function verifyAndCreateDeveloperSession(
 
   creds.failedAttempts = 0;
   creds.lockoutUntil = 0;
-  ipRateLimits.delete(ip);
+  ipRateLimits.delete(ipHash);
 
   const previousLoginTime = lastLoginTimestamps.get(normalizedEmail) || '';
   lastLoginTimestamps.set(normalizedEmail, new Date().toISOString());
@@ -336,12 +390,26 @@ export function verifyAndCreateDeveloperSession(
 /**
  * Handle Developer Login
  */
-export function handleDeveloperLogin(req: Request, res: Response) {
-  const { email, password } = req.body || {};
-  const result = verifyAndCreateDeveloperSession(email, password, req, res);
+export async function handleDeveloperLogin(req: Request, res: Response) {
+  const unwrapped = decryptCredentialEnvelope(req.body);
+  const email = unwrapped?.email || '';
+  const password = unwrapped?.password || '';
+  const result = await verifyAndCreateDeveloperSession(email, password, req, res);
 
   if ('error' in result) {
-    return res.status(result.status).json({ error: result.error });
+    if (result.blocked && result.retryAfterSeconds) {
+      res.setHeader('Retry-After', String(result.retryAfterSeconds));
+    }
+    return res.status(result.status).json({
+      error: result.error,
+      ...(result.blocked
+        ? {
+            blocked: true,
+            retryAfterSeconds: result.retryAfterSeconds,
+            blockedUntil: result.blockedUntil
+          }
+        : {})
+    });
   }
 
   const failedAttemptsList = failedAttemptsLog.slice(0, 20);
@@ -364,7 +432,6 @@ export function handleDeveloperLogin(req: Request, res: Response) {
 }
 
 export function getDeveloperSession(req: Request): DeveloperSession | null {
-  purgeExpiredSessions();
 
   let token = req.cookies?.[COOKIE_NAME];
 

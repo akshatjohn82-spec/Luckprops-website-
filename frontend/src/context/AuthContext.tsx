@@ -1,15 +1,24 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserProfile, UserRole } from '../types';
+import { sealCredentialsForTransport } from '../utils/credentialCipher';
 
 interface AuthResult {
   success: boolean;
   error?: string;
+  blocked?: boolean;
+}
+
+interface AccessBlockInfo {
+  error: string;
+  retryAfterSeconds?: number;
+  blockedUntil?: string;
 }
 
 interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   isStaff: boolean;
+  accessBlocked: AccessBlockInfo | null;
   login: (email: string, password: string, role?: UserRole) => Promise<AuthResult>;
   register: (name: string, email: string, phone: string, password: string, role: UserRole) => Promise<AuthResult>;
   logout: () => Promise<void>;
@@ -42,16 +51,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [accessBlocked, setAccessBlocked] = useState<AccessBlockInfo | null>(null);
 
   // Sync active server session on mount
   useEffect(() => {
     let mounted = true;
     fetch('/api/auth/session', { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!mounted || !data) return;
-        if (data.authenticated && data.user) {
-          setUser(data.user);
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, status: res.status, data };
+      })
+      .then((result) => {
+        if (!mounted || !result.data) return;
+        if (result.status === 403 && result.data.blocked) {
+          localStorage.removeItem(USER_STORAGE_KEY);
+          setUser(null);
+          setIsAuthModalOpen(false);
+          setAccessBlocked({
+            error: result.data.error || 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+            retryAfterSeconds: result.data.retryAfterSeconds,
+            blockedUntil: result.data.blockedUntil
+          });
+          return;
+        }
+        if (result.ok && result.data.authenticated && result.data.user) {
+          setUser(result.data.user);
         }
       })
       .catch(() => {});
@@ -70,13 +94,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string, role: UserRole = 'renter'): Promise<AuthResult> => {
     try {
+      const sealed = await sealCredentialsForTransport(email.trim(), password);
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password, role })
+        body: JSON.stringify({ ...sealed, role })
       });
       const data = await res.json();
+      if (res.status === 403 && data?.blocked) {
+        localStorage.removeItem(USER_STORAGE_KEY);
+        setUser(null);
+        setIsAuthModalOpen(false);
+        setAccessBlocked({
+          error: data.error || 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+          retryAfterSeconds: data.retryAfterSeconds,
+          blockedUntil: data.blockedUntil
+        });
+        return { success: false, error: data.error, blocked: true };
+      }
       if (!res.ok || !data.authenticated || !data.user) {
         return { success: false, error: data.error || 'Invalid email or password.' };
       }
@@ -96,19 +132,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     role: UserRole
   ): Promise<AuthResult> => {
     try {
+      const sealed = await sealCredentialsForTransport(email.trim(), password);
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name.trim(),
-          email: email.trim(),
           phone: phone.trim(),
-          password,
-          role: role === 'owner' ? 'owner' : 'renter'
+          role: role === 'owner' ? 'owner' : 'renter',
+          ...sealed
         })
       });
       const data = await res.json();
+      if (res.status === 403 && data?.blocked) {
+        localStorage.removeItem(USER_STORAGE_KEY);
+        setUser(null);
+        setIsAuthModalOpen(false);
+        setAccessBlocked({
+          error: data.error || 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+          retryAfterSeconds: data.retryAfterSeconds,
+          blockedUntil: data.blockedUntil
+        });
+        return { success: false, error: data.error, blocked: true };
+      }
       if (!res.ok || !data.authenticated || !data.user) {
         return { success: false, error: data.error || 'Unable to create account.' };
       }
@@ -155,6 +202,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         isAuthenticated: !!user,
         isStaff: !!isStaff,
+        accessBlocked,
         login,
         register,
         logout,

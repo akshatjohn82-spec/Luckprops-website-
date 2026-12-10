@@ -21,7 +21,7 @@ import { HowItWorksView } from './views/HowItWorksView';
 import { DeveloperPortalView } from './views/DeveloperPortalView';
 
 function AppContent() {
-  const { user, openAuthModal } = useAuth();
+  const { user, openAuthModal, accessBlocked } = useAuth();
 
   const [currentPath, setCurrentPath] = useState<string>(() => {
     return window.location.pathname || '/';
@@ -33,6 +33,7 @@ function AppContent() {
 
   // Automatically open sign in popup whenever a new visitor opens the public website
   useEffect(() => {
+    if (accessBlocked) return;
     const isDevRoute = currentPath === '/developer-login' || currentPath === '/developer-portal';
     if (!user && !isDevRoute) {
       const hasPrompted = sessionStorage.getItem('luckprops_visitor_prompted');
@@ -44,7 +45,7 @@ function AppContent() {
         return () => clearTimeout(timer);
       }
     }
-  }, [user, openAuthModal, currentPath]);
+  }, [user, openAuthModal, currentPath, accessBlocked]);
 
   // Handle browser back/forward and initial path
   useEffect(() => {
@@ -135,6 +136,26 @@ function AppContent() {
   };
 
   const isDeveloperRoute = currentPath === '/developer-login' || currentPath === '/developer-portal';
+
+  if (accessBlocked) {
+    const mins = Math.max(1, Math.ceil((accessBlocked.retryAfterSeconds || 1800) / 60));
+    return (
+      <div className="min-h-screen bg-[#0c100e] text-zinc-100 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[#131916] border border-zinc-700 rounded-2xl p-7 text-center shadow-2xl space-y-4">
+          <div className="inline-block px-3 py-1 rounded-full bg-rose-950/70 border border-rose-700/60 text-rose-300 text-[11px] font-bold uppercase tracking-wider">
+            Security Access Restriction
+          </div>
+          <h1 className="text-xl font-bold text-white font-serif">Website Access Temporarily Blocked</h1>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            {accessBlocked.error}
+          </p>
+          <div className="p-3 rounded-xl bg-[#090c0b] border border-zinc-800 text-xs font-semibold text-rose-300">
+            Access restricted for approximately {mins} minute{mins === 1 ? '' : 's'}.
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Dedicated private developer authentication & management portal
   if (isDeveloperRoute) {

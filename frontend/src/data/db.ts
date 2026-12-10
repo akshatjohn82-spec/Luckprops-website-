@@ -8,7 +8,7 @@ const ENQUIRIES_KEY = 'luckprops_enquiries_v3';
 const VISITS_KEY = 'luckprops_visits_v3';
 const ADMIN_NOTIFICATIONS_KEY = 'luckprops_admin_notifications_v1';
 
-const EXCLUDED_CITIES = ['jaipur', 'lucknow', 'hyderabad', 'pune', 'chennai'];
+const EXCLUDED_CITIES = ['jaipur', 'lucknow', 'hyderabad', 'pune', 'chennai', 'mumbai', 'indore', 'dehradun', 'dehradhun'];
 
 export const getDeletedPropertyIds = (): string[] => {
   try {
@@ -423,8 +423,8 @@ export const getAdminNotifications = (): AdminNotification[] => {
           type: 'listing_request',
           title: 'New Property Listing Submission',
           message: 'Owner submitted listing for verification. Needs Admin approval or rejection.',
-          propertyId: 'prop-3',
-          propertyTitle: 'Spacious 3 BHK Garden Facing Family Apartment',
+          propertyId: 'prop-4',
+          propertyTitle: 'Urban Oasis Studio with Balcony & Kitchenette',
           userName: 'Suresh Menon',
           userPhone: '+91 98201 11234',
           status: 'unread',

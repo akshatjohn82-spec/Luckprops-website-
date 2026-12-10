@@ -493,7 +493,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                   value={state}
                   onChange={(e) => setState(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
-                  placeholder="e.g. Karnataka, Delhi NCR, Maharashtra"
+                  placeholder="e.g. Karnataka, Delhi NCR, Gujarat"
                 />
               </div>
 
@@ -517,7 +517,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                   value={locality}
                   onChange={(e) => setLocality(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
-                  placeholder="e.g. Sector 62, Koramangala 4th Block, Bandra West"
+                  placeholder="e.g. Sector 62, Koramangala 4th Block, Salt Lake"
                 />
               </div>
 

@@ -29,7 +29,7 @@ import {
   getDeveloperSession,
   verifyAndCreateDeveloperSession,
   getDevCookieOptions,
-  hashPassword,
+  hashPasswordAsync,
   maskEmail,
   getSecurityAuditData,
   clearFailedLoginAlerts
@@ -38,6 +38,9 @@ import {
   createRateLimiter,
   securityHeadersAndCorsMiddleware,
   blockSensitivePathsMiddleware,
+  websiteAccessBlockMiddleware,
+  getWebsiteBlockStatus,
+  recordLoginAttemptAndCheckBlock,
   ALLOWED_LISTING_STATUSES,
   ALLOWED_PROPERTY_TYPES,
   ALLOWED_FURNISHING_TYPES,
@@ -54,7 +57,9 @@ import {
   isValidEmailFormat,
   isValidPhoneFormat,
   isSafeHttpUrl,
-  sanitizeStringArray
+  sanitizeStringArray,
+  getTransportPublicKeyPem,
+  decryptCredentialEnvelope
 } from './security.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -68,35 +73,47 @@ const PORT = process.env.PORT || 3000;
 // Initialize developer credentials from protected environment variables
 initializeDeveloperCredentials();
 
-// Proxy, fingerprinting, path & payload limits
+// Proxy, fingerprinting, cookie parsing, path & global access block enforcement
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.use(cookieParser());
 app.use(blockSensitivePathsMiddleware);
 app.use(securityHeadersAndCorsMiddleware);
+app.use(websiteAccessBlockMiddleware);
 app.use(express.json({ limit: '512kb' }));
 app.use(express.urlencoded({ extended: false, limit: '256kb' }));
-app.use(cookieParser());
 
-// Rate limiters
-const apiGlobalLimiter = createRateLimiter({
+// Rate limiters (high-capacity read bucket for 500+ concurrent NAT/multi-tab users; stricter write protection)
+const apiReadLimiter = createRateLimiter({
   windowMs: 60 * 1000,
-  maxRequests: 120,
-  message: 'Too many requests. Please slow down and try again shortly.'
+  maxRequests: 3000,
+  message: 'Too many read requests. Please slow down and try again shortly.'
+});
+
+const apiWriteLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 240,
+  message: 'Too many write requests. Please slow down and try again shortly.'
 });
 
 const publicSubmissionLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000,
-  maxRequests: 20,
+  maxRequests: 60,
   message: 'Submission rate limit reached. Please wait a few minutes before submitting again.'
 });
 
 const mapsGroundingLimiter = createRateLimiter({
   windowMs: 5 * 60 * 1000,
-  maxRequests: 25,
+  maxRequests: 60,
   message: 'Neighborhood insight limit reached. Please wait a moment before requesting again.'
 });
 
-app.use('/api', apiGlobalLimiter);
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    return apiReadLimiter(req, res, next);
+  }
+  return apiWriteLimiter(req, res, next);
+});
 
 // Explicit SEO crawler endpoints (served in both dev and production)
 app.get('/robots.txt', (_req: Request, res: Response) => {
@@ -131,8 +148,8 @@ app.use(express.static(path.resolve(FRONTEND_DIR, 'public'), {
 }));
 
 // Excluded cities
-const EXCLUDED_CITIES = ['jaipur', 'lucknow', 'hyderabad', 'pune', 'chennai'];
-const MAX_STORE_RECORDS = 1000;
+const EXCLUDED_CITIES = ['jaipur', 'lucknow', 'hyderabad', 'pune', 'chennai', 'mumbai', 'indore', 'dehradun', 'dehradhun'];
+const MAX_STORE_RECORDS = 1500;
 
 // In-Memory Data Stores
 let propertiesStore: Property[] = SEED_PROPERTIES.filter(
@@ -238,10 +255,10 @@ let workRequestsStore: WorkRequest[] = [
     name: 'Rajeshwer Dayal (NRI)',
     email: 'rajeshwer.dayal@singtel.sg',
     phone: '+65 9123 4567',
-    city: 'Mumbai',
-    locality: 'Powai',
+    city: 'Gurgaon',
+    locality: 'Golf Course Road',
     userType: 'landlord',
-    details: 'Residing in Singapore. Looking for automated monthly rent collection, tenant vetting, and quarterly inspection visits for 2 apartments in Hiranandani Powai.',
+    details: 'Residing in Singapore. Looking for automated monthly rent collection, tenant vetting, and quarterly inspection visits for 2 apartments in Gurgaon.',
     status: 'assigned',
     createdAt: new Date(Date.now() - 3600000 * 5).toISOString()
   }
@@ -250,6 +267,19 @@ let workRequestsStore: WorkRequest[] = [
 function trimStore<T>(arr: T[]) {
   if (arr.length > MAX_STORE_RECORDS) {
     arr.length = MAX_STORE_RECORDS;
+  }
+}
+
+function trimPropertiesStore() {
+  if (propertiesStore.length <= MAX_STORE_RECORDS) return;
+  for (let i = propertiesStore.length - 1; i >= 0 && propertiesStore.length > MAX_STORE_RECORDS; i--) {
+    const item = propertiesStore[i];
+    if (item.status === 'pending' || item.status === 'rejected') {
+      propertiesStore.splice(i, 1);
+    }
+  }
+  if (propertiesStore.length > MAX_STORE_RECORDS) {
+    propertiesStore.length = MAX_STORE_RECORDS;
   }
 }
 
@@ -610,7 +640,7 @@ app.post('/api/properties', publicSubmissionLimiter, (req: Request, res: Respons
     };
 
     propertiesStore.unshift(newProperty);
-    trimStore(propertiesStore);
+    trimPropertiesStore();
     res.status(201).json(sanitizePropertyForCaller(newProperty, false));
   } catch {
     res.status(500).json({ error: 'Unable to submit listing right now.' });
@@ -882,7 +912,7 @@ let adminNotificationsStore: AdminNotificationRecord[] = [
     userEmail: 'arjun.kapoor@techcorp.in',
     status: 'unread',
     createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'delivered' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ name: a.name, email: maskEmail(a.email), phone: a.phone, deliveryStatus: 'delivered' }))
   },
   {
     id: 'notif-2',
@@ -895,7 +925,7 @@ let adminNotificationsStore: AdminNotificationRecord[] = [
     userPhone: '+91 98101 44521',
     status: 'unread',
     createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'delivered' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ name: a.name, email: maskEmail(a.email), phone: a.phone, deliveryStatus: 'delivered' }))
   }
 ];
 
@@ -930,7 +960,9 @@ app.post(['/api/admin/notify-interest', '/api/notify-admin/interest'], publicSub
     status: 'unread',
     createdAt: new Date().toISOString(),
     notifiedAdmins: ADMIN_RECIPIENTS.map((admin) => ({
-      ...admin,
+      name: admin.name,
+      email: maskEmail(admin.email),
+      phone: admin.phone,
       deliveryStatus: 'delivered_sms_and_email'
     }))
   };
@@ -977,7 +1009,9 @@ app.post(['/api/admin/notify-listing-request', '/api/notify-admin/listing-reques
     status: 'unread',
     createdAt: new Date().toISOString(),
     notifiedAdmins: ADMIN_RECIPIENTS.map((admin) => ({
-      ...admin,
+      name: admin.name,
+      email: maskEmail(admin.email),
+      phone: admin.phone,
       deliveryStatus: 'delivered_portal_and_email'
     }))
   };
@@ -1024,7 +1058,7 @@ app.post(['/api/admin/listing-requests/:id/accept', '/api/properties/:id/accept'
     propertyTitle: prop.title,
     status: 'read',
     createdAt: new Date().toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'system_logged' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ name: a.name, email: maskEmail(a.email), phone: a.phone, deliveryStatus: 'system_logged' }))
   });
   trimStore(adminNotificationsStore);
 
@@ -1056,7 +1090,7 @@ app.post(['/api/admin/listing-requests/:id/reject', '/api/properties/:id/reject'
     propertyTitle: prop.title,
     status: 'read',
     createdAt: new Date().toISOString(),
-    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ ...a, deliveryStatus: 'system_logged' }))
+    notifiedAdmins: ADMIN_RECIPIENTS.map((a) => ({ name: a.name, email: maskEmail(a.email), phone: a.phone, deliveryStatus: 'system_logged' }))
   });
   trimStore(adminNotificationsStore);
 
@@ -1096,12 +1130,9 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   gurugram: { lat: 28.4595, lng: 77.0266 },
   bangalore: { lat: 12.9716, lng: 77.5946 },
   bengaluru: { lat: 12.9716, lng: 77.5946 },
-  mumbai: { lat: 19.0760, lng: 72.8777 },
   kolkata: { lat: 22.5726, lng: 88.3639 },
   ahmedabad: { lat: 23.0225, lng: 72.5714 },
-  chandigarh: { lat: 30.7333, lng: 76.7794 },
-  indore: { lat: 22.7196, lng: 75.8577 },
-  dehradun: { lat: 30.3165, lng: 78.0322 }
+  chandigarh: { lat: 30.7333, lng: 76.7794 }
 };
 
 app.get('/api/properties/:idOrSlug/location', (req: Request, res: Response) => {
@@ -1343,11 +1374,18 @@ const USER_SESSION_MS = 24 * 60 * 60 * 1000;
 const userAccountsStore = new Map<string, StoredUserAccount>();
 const activeUserSessions = new Map<string, UserSessionRecord>();
 
-const authRateLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  maxRequests: 15,
-  message: 'Too many authentication attempts. Please wait a few minutes and try again.'
+const registerRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 250,
+  message: 'Too many registration attempts. Please wait a few minutes and try again.'
 });
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, s] of activeUserSessions.entries()) {
+    if (s.expiresAt <= now) activeUserSessions.delete(k);
+  }
+}, 30 * 1000).unref();
 
 function formatClientEmail(email: string): string {
   const lower = email.trim().toLowerCase();
@@ -1359,9 +1397,6 @@ function formatClientEmail(email: string): string {
 
 function getActiveUserSession(req: Request): UserSessionRecord | null {
   const now = Date.now();
-  for (const [k, s] of activeUserSessions.entries()) {
-    if (s.expiresAt <= now) activeUserSessions.delete(k);
-  }
   const token = req.cookies?.[USER_COOKIE_NAME];
   if (typeof token !== 'string' || token.length < 32) return null;
   const session = activeUserSessions.get(token);
@@ -1372,20 +1407,67 @@ function getActiveUserSession(req: Request): UserSessionRecord | null {
   return session;
 }
 
-app.post('/api/auth/login', authRateLimiter, (req: Request, res: Response) => {
-  const emailRaw = cleanText(req.body?.email, 254).toLowerCase();
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+app.get('/api/auth/transport-key', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    algorithm: 'RSA-OAEP',
+    hash: 'SHA-256',
+    publicKeyPem: getTransportPublicKeyPem()
+  });
+});
+
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  const existingBlock = getWebsiteBlockStatus(req);
+  if (existingBlock.blocked) {
+    res.setHeader('Retry-After', String(existingBlock.retryAfterSeconds));
+    return res.status(403).json({
+      blocked: true,
+      error: 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+      retryAfterSeconds: existingBlock.retryAfterSeconds,
+      blockedUntil: new Date(existingBlock.blockedUntil).toISOString()
+    });
+  }
+
+  const unwrapped = decryptCredentialEnvelope(req.body);
+  const emailRaw = cleanText(unwrapped?.email, 254).toLowerCase();
+  const password = typeof unwrapped?.password === 'string' ? unwrapped.password : '';
   const requestedRole = req.body?.role === 'owner' ? 'owner' : 'renter';
 
+  const sendBlockedResponse = (blockInfo: { blockedUntil: number; retryAfterSeconds: number }) => {
+    res.setHeader('Retry-After', String(blockInfo.retryAfterSeconds));
+    return res.status(403).json({
+      blocked: true,
+      error: 'Too many repeated login attempts. Your access to this website is blocked for 30 minutes.',
+      retryAfterSeconds: blockInfo.retryAfterSeconds,
+      blockedUntil: new Date(blockInfo.blockedUntil).toISOString()
+    });
+  };
+
   if (!emailRaw || !isValidEmailFormat(emailRaw) || !password || password.length > 256) {
+    const attemptState = recordLoginAttemptAndCheckBlock(req, res, false);
+    if (attemptState.blocked) {
+      return sendBlockedResponse(attemptState);
+    }
     return res.status(400).json({ error: 'Valid email address and password are required.' });
   }
 
   // Authorized developer accounts verify strictly against server scrypt digests
   if ((AUTHORIZED_DEVELOPERS as readonly string[]).includes(emailRaw)) {
-    const devResult = verifyAndCreateDeveloperSession(emailRaw, password, req, res);
+    const devResult = await verifyAndCreateDeveloperSession(emailRaw, password, req, res);
     if ('error' in devResult) {
-      return res.status(devResult.status).json({ error: devResult.error });
+      if (devResult.blocked && devResult.retryAfterSeconds) {
+        res.setHeader('Retry-After', String(devResult.retryAfterSeconds));
+      }
+      return res.status(devResult.status).json({
+        error: devResult.error,
+        ...(devResult.blocked
+          ? {
+              blocked: true,
+              retryAfterSeconds: devResult.retryAfterSeconds,
+              blockedUntil: devResult.blockedUntil
+            }
+          : {})
+      });
     }
     return res.json({
       authenticated: true,
@@ -1403,12 +1485,16 @@ app.post('/api/auth/login', authRateLimiter, (req: Request, res: Response) => {
 
   const account = userAccountsStore.get(emailRaw);
   if (!account) {
+    const attemptState = recordLoginAttemptAndCheckBlock(req, res, false);
+    if (attemptState.blocked) {
+      return sendBlockedResponse(attemptState);
+    }
     return res.status(401).json({
       error: 'Invalid email or password. Please verify your credentials or create an account.'
     });
   }
 
-  const testHash = hashPassword(password, account.salt);
+  const testHash = await hashPasswordAsync(password, account.salt);
   let valid = false;
   try {
     valid = crypto.timingSafeEqual(Buffer.from(testHash, 'hex'), Buffer.from(account.hash, 'hex'));
@@ -1417,7 +1503,17 @@ app.post('/api/auth/login', authRateLimiter, (req: Request, res: Response) => {
   }
 
   if (!valid) {
+    const attemptState = recordLoginAttemptAndCheckBlock(req, res, false);
+    if (attemptState.blocked) {
+      return sendBlockedResponse(attemptState);
+    }
     return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+
+  // Track repeated logins even on success across all roles
+  const attemptState = recordLoginAttemptAndCheckBlock(req, res, true);
+  if (attemptState.blocked) {
+    return sendBlockedResponse(attemptState);
   }
 
   // Prevent session fixation
@@ -1460,11 +1556,12 @@ app.post('/api/auth/login', authRateLimiter, (req: Request, res: Response) => {
   });
 });
 
-app.post('/api/auth/register', authRateLimiter, (req: Request, res: Response) => {
+app.post('/api/auth/register', registerRateLimiter, async (req: Request, res: Response) => {
+  const unwrapped = decryptCredentialEnvelope(req.body);
   const name = cleanText(req.body?.name, 80);
-  const emailRaw = cleanText(req.body?.email, 254).toLowerCase();
+  const emailRaw = cleanText(unwrapped?.email, 254).toLowerCase();
   const phone = cleanText(req.body?.phone, 24);
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const password = typeof unwrapped?.password === 'string' ? unwrapped.password : '';
   const role: 'renter' | 'owner' = req.body?.role === 'owner' ? 'owner' : 'renter';
 
   if (!name || name.length < 2 || !isValidEmailFormat(emailRaw) || !isValidPhoneFormat(phone)) {
@@ -1478,7 +1575,7 @@ app.post('/api/auth/register', authRateLimiter, (req: Request, res: Response) =>
   }
 
   const salt = crypto.randomBytes(32).toString('hex');
-  const hash = hashPassword(password, salt);
+  const hash = await hashPasswordAsync(password, salt);
   const account: StoredUserAccount = {
     id: `usr-${Date.now()}`,
     name,

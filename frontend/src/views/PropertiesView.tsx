@@ -80,7 +80,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                 setFilters({ ...filters, searchQuery: e.target.value });
                 setCurrentPage(1);
               }}
-              placeholder="Search by city, locality, landmark (e.g. Koramangala, Sector 62, Bandra)..."
+              placeholder="Search by city, locality, landmark (e.g. Koramangala, Sector 62, Salt Lake)..."
               className="w-full pl-9 pr-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:bg-white focus:border-[#0F3D2E]"
             />
             {filters.searchQuery && (

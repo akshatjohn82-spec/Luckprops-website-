@@ -214,7 +214,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       {/* Popular Locations Chips */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
         <span className="text-zinc-500 font-medium">Popular:</span>
-        {['Delhi', 'Noida', 'Gurgaon', 'Bangalore', 'Mumbai', 'Kolkata', 'Ahmedabad', 'Chandigarh', 'Indore', 'Dehradun'].map((pop) => (
+        {['Delhi', 'Noida', 'Gurgaon', 'Bangalore', 'Kolkata', 'Ahmedabad', 'Chandigarh'].map((pop) => (
           <button
             key={pop}
             type="button"

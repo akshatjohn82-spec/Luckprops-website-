@@ -525,12 +525,9 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                     <option value="Noida">Noida</option>
                     <option value="Gurgaon">Gurgaon (Gurugram)</option>
                     <option value="Bangalore">Bangalore (Bengaluru)</option>
-                    <option value="Mumbai">Mumbai</option>
                     <option value="Kolkata">Kolkata</option>
                     <option value="Ahmedabad">Ahmedabad</option>
                     <option value="Chandigarh">Chandigarh</option>
-                    <option value="Indore">Indore</option>
-                    <option value="Dehradun">Dehradun</option>
                   </select>
                 </div>
 

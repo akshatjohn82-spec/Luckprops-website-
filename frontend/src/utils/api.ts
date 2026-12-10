@@ -17,10 +17,10 @@ export async function getBackendStats() {
   } catch (err) {
     console.warn('Backend stats fallback:', err);
     return {
-      totalProperties: 12,
-      activeListings: 12,
-      verifiedListings: 11,
-      citiesServed: 8,
+      totalProperties: 10,
+      activeListings: 10,
+      verifiedListings: 9,
+      citiesServed: 7,
       totalVisitsScheduled: 24,
       totalEnquiries: 45,
       totalWorkRequests: 38,
@@ -42,7 +42,7 @@ export async function fetchApiProperties(filters?: PropertyFilters): Promise<{ t
     if (filters?.searchQuery) params.set('searchQuery', filters.searchQuery);
     if (filters?.sortBy) params.set('sortBy', filters.sortBy);
 
-    const res = await fetch(`${API_BASE}/properties?${params.toString()}`);
+    const res = await fetch(`${API_BASE}/properties?${params.toString()}`, { credentials: 'include' });
     if (!res.ok) throw new Error('API request failed');
     return await res.json();
   } catch (err) {
@@ -53,7 +53,7 @@ export async function fetchApiProperties(filters?: PropertyFilters): Promise<{ t
 
 export async function fetchApiProperty(idOrSlug: string): Promise<Property | null> {
   try {
-    const res = await fetch(`${API_BASE}/properties/${encodeURIComponent(idOrSlug)}`);
+    const res = await fetch(`${API_BASE}/properties/${encodeURIComponent(idOrSlug)}`, { credentials: 'include' });
     if (!res.ok) return null;
     return await res.json();
   } catch (err) {
@@ -81,6 +81,7 @@ export async function updateApiPropertyStatus(id: string, status: ListingStatus)
   try {
     const res = await fetch(`${API_BASE}/properties/${id}/status`, {
       method: 'PATCH',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
     });
@@ -122,7 +123,7 @@ export async function submitApiVisit(visit: Omit<VisitSchedule, 'id' | 'createdA
 
 export async function fetchApiVisits(): Promise<VisitSchedule[]> {
   try {
-    const res = await fetch(`${API_BASE}/visits`);
+    const res = await fetch(`${API_BASE}/visits`, { credentials: 'include' });
     if (!res.ok) return [];
     return await res.json();
   } catch {
@@ -132,7 +133,7 @@ export async function fetchApiVisits(): Promise<VisitSchedule[]> {
 
 export async function fetchApiEnquiries(): Promise<PropertyEnquiry[]> {
   try {
-    const res = await fetch(`${API_BASE}/enquiries`);
+    const res = await fetch(`${API_BASE}/enquiries`, { credentials: 'include' });
     if (!res.ok) return [];
     return await res.json();
   } catch {
@@ -158,7 +159,7 @@ export async function submitApiWorkRequest(data: Omit<WorkRequest, 'id' | 'creat
 
 export async function fetchApiWorkRequests(): Promise<WorkRequest[]> {
   try {
-    const res = await fetch(`${API_BASE}/work-requests`);
+    const res = await fetch(`${API_BASE}/work-requests`, { credentials: 'include' });
     if (!res.ok) return [];
     return await res.json();
   } catch {

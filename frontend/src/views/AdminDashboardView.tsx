@@ -11,7 +11,12 @@ import {
   getAdminNotifications,
   markAdminNotificationRead
 } from '../data/db';
-import { fetchApiWorkRequests } from '../utils/api';
+import {
+  fetchApiWorkRequests,
+  fetchApiEnquiries,
+  fetchApiVisits,
+  updateApiPropertyStatus
+} from '../utils/api';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -70,26 +75,58 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     setEnquiries(getAllEnquiries());
     setVisits(getAllVisitSchedules());
     setNotifications(getAdminNotifications());
-    const wr = await fetchApiWorkRequests();
+
+    if (!isStaff) {
+      setWorkRequests([]);
+      return;
+    }
+
+    const [wr, apiEnquiries, apiVisits, notifRes, allPropsRes] = await Promise.all([
+      fetchApiWorkRequests(),
+      fetchApiEnquiries(),
+      fetchApiVisits(),
+      fetch('/api/admin/notifications', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/properties?status=all', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ]);
+
     setWorkRequests(wr);
+    if (apiEnquiries.length > 0) setEnquiries(apiEnquiries);
+    if (apiVisits.length > 0) setVisits(apiVisits);
+    if (notifRes && Array.isArray(notifRes.notifications) && notifRes.notifications.length > 0) {
+      setNotifications(notifRes.notifications);
+    }
+    if (allPropsRes && Array.isArray(allPropsRes.properties) && allPropsRes.properties.length > 0) {
+      const localMap = new Map(getAllProperties().map((p) => [p.id, p]));
+      for (const p of allPropsRes.properties as Property[]) {
+        localMap.set(p.id, p);
+      }
+      setProperties(Array.from(localMap.values()));
+    }
   };
 
   useEffect(() => {
     refreshData();
-  }, []);
+  }, [isStaff]);
 
   const handleStatusChange = (id: string, status: 'published' | 'pending' | 'rejected') => {
     updatePropertyStatus(id, status);
-    
-    // Also trigger server endpoints
+
     if (status === 'published') {
-      fetch(`/api/admin/listing-requests/${id}/accept`, { method: 'POST' }).catch(() => {});
-    } else if (status === 'rejected') {
-      fetch(`/api/admin/listing-requests/${id}/reject`, { 
+      fetch(`/api/admin/listing-requests/${id}/accept`, {
         method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      }).catch(() => {});
+    } else if (status === 'rejected') {
+      fetch(`/api/admin/listing-requests/${id}/reject`, {
+        method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: 'Admin rejected' })
       }).catch(() => {});
+    } else {
+      updateApiPropertyStatus(id, status).catch(() => {});
     }
 
     refreshData();
@@ -99,6 +136,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const handleToggleVerified = (id: string, current: boolean) => {
     const updated = properties.map(p => p.id === id ? { ...p, verified: !current } : p);
     saveProperties(updated);
+    fetch(`/api/properties/${id}/toggle-verified`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    }).catch(() => {});
     refreshData();
     showToast(current ? 'Verification badge removed' : 'Property Verified by Admin', '', 'success');
   };
@@ -106,6 +149,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const handleToggleFeatured = (id: string, current: boolean) => {
     const updated = properties.map(p => p.id === id ? { ...p, featured: !current } : p);
     saveProperties(updated);
+    fetch(`/api/properties/${id}/toggle-featured`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    }).catch(() => {});
     refreshData();
     showToast(current ? 'Removed from Featured' : 'Added to Featured Showcase', '', 'success');
   };
@@ -117,9 +166,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
   const confirmDeleteProperty = () => {
     if (!propertyToDelete) return;
-    deleteProperty(propertyToDelete.id);
+    const deletedId = propertyToDelete.id;
+    const deletedTitle = propertyToDelete.title;
+    deleteProperty(deletedId);
+    fetch(`/api/properties/${deletedId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    }).catch(() => {});
     refreshData();
-    showToast('Listing Removed Permanently', `"${propertyToDelete.title}" has been deleted.`, 'error');
+    showToast('Listing Removed Permanently', `"${deletedTitle}" has been deleted.`, 'error');
     setPropertyToDelete(null);
   };
 
@@ -138,6 +193,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     updatePropertyStatus(propertyToReject.id, 'rejected');
     fetch(`/api/admin/listing-requests/${propertyToReject.id}/reject`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason: rejectReason })
     }).catch(() => {});
@@ -149,8 +205,26 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
   const handleVisitStatusChange = (id: string, status: 'confirmed' | 'completed' | 'cancelled') => {
     updateVisitStatus(id, status);
+    fetch(`/api/visits/${id}/status`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    }).catch(() => {});
     refreshData();
     showToast(`Visit updated to ${status}`, '', 'info');
+  };
+
+  const handleWorkRequestStatusChange = (id: string, status: WorkRequest['status'], toastTitle: string, toastTone: 'success' | 'info') => {
+    const updated = workRequests.map(w => w.id === id ? { ...w, status } : w);
+    setWorkRequests(updated);
+    fetch(`/api/work-requests/${id}/status`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    }).catch(() => {});
+    showToast(toastTitle, '', toastTone);
   };
 
   const pendingSubmissions = properties.filter(p => p.status === 'pending');
@@ -953,11 +1027,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         {wr.status !== 'completed' && (
                           <button
                             type="button"
-                            onClick={() => {
-                              const updated = workRequests.map(w => w.id === wr.id ? { ...w, status: 'completed' as const } : w);
-                              setWorkRequests(updated);
-                              showToast('Work Request marked as Completed', '', 'success');
-                            }}
+                            onClick={() => handleWorkRequestStatusChange(wr.id, 'completed', 'Work Request marked as Completed', 'success')}
                             className="px-2 py-1 bg-[#0F3D2E] text-white rounded text-[11px] font-semibold hover:bg-[#164E3B] cursor-pointer"
                           >
                             Complete
@@ -966,11 +1036,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         {wr.status === 'pending' && (
                           <button
                             type="button"
-                            onClick={() => {
-                              const updated = workRequests.map(w => w.id === wr.id ? { ...w, status: 'in_progress' as const } : w);
-                              setWorkRequests(updated);
-                              showToast('Assigned to City Operations Team', '', 'info');
-                            }}
+                            onClick={() => handleWorkRequestStatusChange(wr.id, 'in_progress', 'Assigned to City Operations Team', 'info')}
                             className="px-2 py-1 border border-zinc-200 text-zinc-700 rounded text-[11px] hover:bg-zinc-100 cursor-pointer"
                           >
                             Assign
