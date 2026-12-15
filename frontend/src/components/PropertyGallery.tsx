@@ -101,7 +101,7 @@ export const PropertyGallery: React.FC<PropertyGalleryProps> = ({ images, title 
               onClick={() => setActiveIndex(idx)}
               className={`relative shrink-0 w-20 sm:w-24 aspect-[16/10] rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                 activeIndex === idx
-                  ? 'border-[#0F3D2E] ring-2 ring-[#0F3D2E]/20 scale-98'
+                  ? 'border-[#0F3D2E] dark:border-emerald-400 ring-2 ring-[#0F3D2E]/20 dark:ring-emerald-400/30 scale-98'
                   : 'border-transparent opacity-60 hover:opacity-100'
               }`}
             >

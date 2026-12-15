@@ -51,7 +51,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
   const pillars = [
     {
-      icon: <ShieldCheck className="w-6 h-6 text-emerald-800" />,
+      icon: <ShieldCheck className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '1. On-Ground Property Audit & 360° Verification',
       badge: '100% Inspected',
       description:
@@ -63,7 +63,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       ]
     },
     {
-      icon: <PhoneCall className="w-6 h-6 text-emerald-800" />,
+      icon: <PhoneCall className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '2. Dedicated Support & Assisted Physical Visits',
       badge: 'Zero Middleman',
       description:
@@ -75,7 +75,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       ]
     },
     {
-      icon: <FileText className="w-6 h-6 text-emerald-800" />,
+      icon: <FileText className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '3. Legal Digital Rental Agreement & E-Stamping',
       badge: 'Legally Binding',
       description:
@@ -87,7 +87,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       ]
     },
     {
-      icon: <Lock className="w-6 h-6 text-emerald-800" />,
+      icon: <Lock className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '4. Tenant & Landlord Background Verification',
       badge: 'High Security',
       description:
@@ -99,7 +99,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       ]
     },
     {
-      icon: <Key className="w-6 h-6 text-emerald-800" />,
+      icon: <Key className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '5. Security Deposit Protection & Clarity',
       badge: 'Zero Fraud',
       description:
@@ -111,7 +111,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       ]
     },
     {
-      icon: <Truck className="w-6 h-6 text-emerald-800" />,
+      icon: <Truck className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '6. Pre-Move Deep Cleaning & Moving Logistics',
       badge: 'Move-in Ready',
       description:
@@ -123,7 +123,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       ]
     },
     {
-      icon: <Building2 className="w-6 h-6 text-emerald-800" />,
+      icon: <Building2 className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '7. Full End-to-End Landlord Property Custody',
       badge: 'For NRI & Owners',
       description:
@@ -135,7 +135,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       ]
     },
     {
-      icon: <Award className="w-6 h-6 text-emerald-800" />,
+      icon: <Award className="w-6 h-6 text-emerald-800 dark:text-emerald-300" />,
       title: '8. 100% Direct & Transparent Pricing Guarantee',
       badge: 'RERA Standard',
       description:
@@ -187,43 +187,43 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
     <div className="space-y-12 sm:space-y-16 pb-20">
       
       {/* 1. HERO HEADER */}
-      <section className="relative pt-10 pb-12 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24 overflow-hidden bg-gradient-to-b from-emerald-50/50 via-[#FAF9F6] to-[#FAF9F6] border-b border-zinc-200/70">
+      <section className="relative pt-10 pb-12 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24 overflow-hidden bg-gradient-to-b from-emerald-50/50 via-[#FAF9F6] to-[#FAF9F6] dark:from-[#12211B] dark:via-[#090D0B] dark:to-[#090D0B] border-b border-zinc-200/70 dark:border-zinc-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4 sm:space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-zinc-200 text-[#0F3D2E] text-xs font-semibold shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-800" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-[#131C18] border border-zinc-200 dark:border-zinc-800 text-[#0F3D2E] dark:text-emerald-300 text-xs font-semibold shadow-2xs">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400" />
             <span>How Luckprops Works • Verified Rental Living</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold font-serif text-zinc-950 tracking-tight max-w-4xl mx-auto leading-tight">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold font-serif text-zinc-950 dark:text-zinc-50 tracking-tight max-w-4xl mx-auto leading-tight">
             How It Works. <br className="hidden sm:inline" />
-            <span className="italic font-serif text-[#0F3D2E]">Verified, direct-owner rental living in India.</span>
+            <span className="italic font-serif text-[#0F3D2E] dark:text-emerald-400">Verified, direct-owner rental living in India.</span>
           </h1>
 
-          <p className="text-sm sm:text-base lg:text-lg text-zinc-600 max-w-3xl mx-auto leading-relaxed font-normal">
+          <p className="text-sm sm:text-base lg:text-lg text-zinc-600 dark:text-zinc-400 max-w-3xl mx-auto leading-relaxed font-normal">
             Finding a home or renting out your property in India has long been plagued by fake listings, unverified middleman calls, and deposit anxiety. Here is how Luckprops operates on the ground to deliver real, verified, and transparent rental living.
           </p>
 
           {/* Operational Metrics Bar */}
           <div className="pt-6 sm:pt-8 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto text-left">
-            <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-zinc-200/90 shadow-2xs">
-              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] font-serif">100%</p>
-              <p className="text-xs font-semibold text-zinc-800 mt-1">Physically Audited</p>
-              <p className="text-[11px] text-zinc-500">Every property checked by on-ground agents</p>
+            <div className="p-3.5 sm:p-4 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200/90 dark:border-zinc-800 shadow-2xs">
+              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] dark:text-emerald-300 font-serif">100%</p>
+              <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-100 mt-1">Physically Audited</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Every property checked by on-ground agents</p>
             </div>
-            <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-zinc-200/90 shadow-2xs">
-              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] font-serif">₹4.8 Cr+</p>
-              <p className="text-xs font-semibold text-zinc-800 mt-1">Tenant Savings</p>
-              <p className="text-[11px] text-zinc-500">Direct owner-tenant matchmaking</p>
+            <div className="p-3.5 sm:p-4 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200/90 dark:border-zinc-800 shadow-2xs">
+              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] dark:text-emerald-300 font-serif">₹4.8 Cr+</p>
+              <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-100 mt-1">Tenant Savings</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Direct owner-tenant matchmaking</p>
             </div>
-            <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-zinc-200/90 shadow-2xs">
-              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] font-serif">&lt; 24 Hrs</p>
-              <p className="text-xs font-semibold text-zinc-800 mt-1">E-Stamp Agreement</p>
-              <p className="text-[11px] text-zinc-500">Fast digital drafting & remote Aadhaar e-sign</p>
+            <div className="p-3.5 sm:p-4 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200/90 dark:border-zinc-800 shadow-2xs">
+              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] dark:text-emerald-300 font-serif">&lt; 24 Hrs</p>
+              <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-100 mt-1">E-Stamp Agreement</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Fast digital drafting & remote Aadhaar e-sign</p>
             </div>
-            <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-zinc-200/90 shadow-2xs">
-              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] font-serif">15,000+</p>
-              <p className="text-xs font-semibold text-zinc-800 mt-1">Assisted Moves</p>
-              <p className="text-[11px] text-zinc-500">Across major Indian urban hubs</p>
+            <div className="p-3.5 sm:p-4 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200/90 dark:border-zinc-800 shadow-2xs">
+              <p className="text-2xl sm:text-3xl font-bold text-[#0F3D2E] dark:text-emerald-300 font-serif">15,000+</p>
+              <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-100 mt-1">Assisted Moves</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Across major Indian urban hubs</p>
             </div>
           </div>
         </div>
@@ -232,13 +232,13 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       {/* 2. THE 8 CORE PILLARS OF OUR VERIFIED OPERATIONS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12 space-y-2">
-          <span className="text-xs font-bold text-[#0F3D2E] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#0F3D2E] dark:text-emerald-400 uppercase tracking-wider">
             Our Operational Architecture
           </span>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-zinc-950 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
             Eight Pillars of Our Verified Operations
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-500">
+          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
             A comprehensive overview of every physical inspection and support service provided by Luckprops.
           </p>
         </div>
@@ -247,35 +247,35 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
           {pillars.map((pillar, idx) => (
             <div 
               key={idx}
-              className="bg-white rounded-2xl border border-zinc-200/90 p-5 sm:p-7 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group"
+              className="bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200/90 dark:border-zinc-800 p-5 sm:p-7 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-100 dark:border-emerald-800/60 flex items-center justify-center group-hover:scale-105 transition-transform">
                     {pillar.icon}
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold tracking-wide uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold tracking-wide uppercase">
                     {pillar.badge}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-zinc-950 font-serif mb-1.5 sm:mb-2">
+                  <h3 className="text-base sm:text-lg font-bold text-zinc-950 dark:text-zinc-50 font-serif mb-1.5 sm:mb-2">
                     {pillar.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
                     {pillar.description}
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-zinc-100 space-y-2">
+                <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
                   <p className="text-[11px] uppercase tracking-wider font-bold text-zinc-400">
                     What this includes:
                   </p>
                   <ul className="space-y-1.5">
                     {pillar.keyPoints.map((point, pIdx) => (
-                      <li key={pIdx} className="flex items-start gap-2 text-xs text-zinc-700">
-                        <Check className="w-3.5 h-3.5 text-emerald-800 shrink-0 mt-0.5" />
+                      <li key={pIdx} className="flex items-start gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                        <Check className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400 shrink-0 mt-0.5" />
                         <span>{point}</span>
                       </li>
                     ))}
@@ -283,9 +283,9 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-zinc-100 flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-emerald-800 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              <div className="mt-5 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   Standard Protocol
                 </span>
                 <button
@@ -294,7 +294,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                     const el = document.getElementById('how-it-works-request-form');
                     el?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="text-xs font-semibold text-zinc-600 hover:text-[#0F3D2E] flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-[#0F3D2E] dark:hover:text-emerald-300 flex items-center gap-1 cursor-pointer"
                 >
                   <span>Request Service</span>
                   <ArrowRight className="w-3 h-3" />
@@ -433,40 +433,40 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
       {/* 4. OPERATIONAL SERVICE REQUEST FORM */}
       <section id="how-it-works-request-form" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-3xl border border-zinc-200 p-5 sm:p-10 shadow-lg">
+        <div className="bg-white dark:bg-[#121A16] rounded-3xl border border-zinc-200 dark:border-zinc-800 p-5 sm:p-10 shadow-lg">
           <div className="text-center max-w-xl mx-auto mb-6 sm:mb-8 space-y-2">
-            <span className="text-xs font-bold text-[#0F3D2E] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#0F3D2E] dark:text-emerald-400 uppercase tracking-wider">
               Direct Assistance Desk
             </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
               Request Operational Support
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-500">
+            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
               Need on-site verification, agreement drafting, an assisted tour, or full landlord management? Fill in the details and our local city operations team will contact you.
             </p>
           </div>
 
           {submittedRequest ? (
-            <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">
+            <div className="p-6 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-emerald-950 font-serif">
+              <h3 className="text-lg font-bold text-emerald-950 dark:text-emerald-100 font-serif">
                 Service Request Dispatched to Operations!
               </h3>
-              <p className="text-xs text-emerald-800 max-w-md mx-auto">
+              <p className="text-xs text-emerald-800 dark:text-emerald-200 max-w-md mx-auto">
                 Thank you, <strong>{submittedRequest.name}</strong>. Your request for <strong>{submittedRequest.serviceName}</strong> in <strong>{submittedRequest.city}</strong> has been assigned.
               </p>
-              <div className="inline-block px-3 py-1 bg-white rounded-lg border border-emerald-300 text-xs font-mono text-emerald-900 font-bold">
+              <div className="inline-block px-3 py-1 bg-white dark:bg-[#0B100E] rounded-lg border border-emerald-300 dark:border-emerald-700 text-xs font-mono text-emerald-900 dark:text-emerald-300 font-bold">
                 Tracking Ref: {submittedRequest.id}
               </div>
-              <p className="text-[11px] text-emerald-700">
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
                 A Luckprops City Operations Specialist will contact you on {submittedRequest.phone} within 2 hours.
               </p>
               <div className="pt-2">
                 <button
                   onClick={() => setSubmittedRequest(null)}
-                  className="px-4 py-2 bg-[#0F3D2E] text-white rounded-xl text-xs font-semibold hover:bg-[#164E3B] transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-[#0F3D2E] dark:bg-emerald-500 text-white dark:text-zinc-950 rounded-xl text-xs font-semibold dark:font-bold hover:bg-[#164E3B] dark:hover:bg-emerald-400 transition-colors cursor-pointer"
                 >
                   Submit Another Service Request
                 </button>
@@ -477,13 +477,13 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 {/* Service Selection */}
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     Select The Service You Need *
                   </label>
                   <select
                     value={formData.serviceType}
                     onChange={(e) => setFormData({ ...formData, serviceType: e.target.value as WorkServiceType })}
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E] cursor-pointer"
                   >
                     <option value="assisted_visit">Accompanied Assisted Property Tour (With Luckprops Agent)</option>
                     <option value="physical_verification">On-Ground 360° Property Verification & Audit</option>
@@ -497,13 +497,13 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
                 {/* Persona */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     I am a *
                   </label>
                   <select
                     value={formData.userType}
                     onChange={(e) => setFormData({ ...formData, userType: e.target.value as any })}
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E] cursor-pointer"
                   >
                     <option value="tenant">Tenant / Renter</option>
                     <option value="landlord">Property Owner / Landlord</option>
@@ -513,13 +513,13 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
                 {/* City */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     City / Metro *
                   </label>
                   <select
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E] cursor-pointer"
                   >
                     <option value="Delhi">Delhi</option>
                     <option value="Noida">Noida</option>
@@ -533,7 +533,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
                 {/* Name */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     Your Full Name *
                   </label>
                   <input
@@ -542,13 +542,13 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="e.g. Radhika Sharma"
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 dark:placeholder-zinc-500 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E]"
                   />
                 </div>
 
                 {/* Phone */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     Mobile Number (WhatsApp Preferred) *
                   </label>
                   <input
@@ -557,13 +557,13 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="+91 98765 43210"
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 dark:placeholder-zinc-500 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E]"
                   />
                 </div>
 
                 {/* Email */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     Email Address
                   </label>
                   <input
@@ -571,26 +571,26 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="name@example.com"
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 dark:placeholder-zinc-500 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E]"
                   />
                 </div>
 
                 {/* Preferred Date */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     Preferred Date / Window
                   </label>
                   <input
                     type="date"
                     value={formData.preferredDate}
                     onChange={(e) => setFormData({ ...formData, preferredDate: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E]"
                   />
                 </div>
 
                 {/* Locality or Property ID */}
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     Target Locality, Society, or Property ID (Optional)
                   </label>
                   <input
@@ -598,13 +598,13 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                     value={formData.propertyAddressOrId}
                     onChange={(e) => setFormData({ ...formData, propertyAddressOrId: e.target.value })}
                     placeholder="e.g. Sector 62 Noida, Koramangala Bangalore, or prop-1"
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 dark:placeholder-zinc-500 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E]"
                   />
                 </div>
 
                 {/* Details */}
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 mb-1">
                     Specific Requirements or Questions
                   </label>
                   <textarea
@@ -612,23 +612,23 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
                     value={formData.details}
                     onChange={(e) => setFormData({ ...formData, details: e.target.value })}
                     placeholder="Tell us what you need (e.g., need urgent rental agreement drafting before Friday, looking for 2 BHK accompanied tours in Kolkata)..."
-                    className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-xl text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-100 dark:placeholder-zinc-500 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-[#0B100E]"
                   />
                 </div>
               </div>
 
               <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <span className="text-[11px] text-zinc-500 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400 shrink-0" />
                   Your information is encrypted & used exclusively for this service.
                 </span>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white font-semibold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-60 cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 font-semibold dark:font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-60 cursor-pointer"
                 >
-                  <Send className="w-4 h-4 text-emerald-300" />
+                  <Send className="w-4 h-4 text-emerald-300 dark:text-zinc-950" />
                   <span>{isSubmitting ? 'Dispatching...' : 'Dispatch Service Request'}</span>
                 </button>
               </div>
@@ -640,47 +640,47 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
       {/* 5. FREQUENTLY ASKED QUESTIONS ABOUT OUR PROCESS */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="text-center space-y-1 mb-8">
-          <span className="text-xs font-bold text-[#0F3D2E] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#0F3D2E] dark:text-emerald-400 uppercase tracking-wider">
             Operational Clarifications
           </span>
-          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950">
+          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950 dark:text-zinc-50">
             Frequently Asked Questions on How We Work
           </h2>
         </div>
 
         <div className="space-y-3.5 sm:space-y-4">
-          <div className="p-4 sm:p-5 bg-white rounded-2xl border border-zinc-200">
-            <h4 className="font-bold text-sm text-zinc-900 font-serif mb-1">
+          <div className="p-4 sm:p-5 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+            <h4 className="font-bold text-sm text-zinc-900 dark:text-zinc-50 font-serif mb-1">
               How does Luckprops physically verify properties?
             </h4>
-            <p className="text-xs text-zinc-600 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Our city operations team sends an authorized Luckprops Field Inspector to the address. We verify ownership documents (electricity bill or registry copy), measure rooms using digital laser tools, verify appliance functionality, record transit walk-times, and capture timestamped 4K photos. Only listings passing our 28-point audit receive the green "Verified" shield.
             </p>
           </div>
 
-          <div className="p-4 sm:p-5 bg-white rounded-2xl border border-zinc-200">
-            <h4 className="font-bold text-sm text-zinc-900 font-serif mb-1">
+          <div className="p-4 sm:p-5 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+            <h4 className="font-bold text-sm text-zinc-900 dark:text-zinc-50 font-serif mb-1">
               Are there hidden fees for tenants or landlords?
             </h4>
-            <p className="text-xs text-zinc-600 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
               No. Browsing, contacting authentic owners, and listing properties on Luckprops is 100% free with transparent pricing. We operate purely on optional value-added operational services like digital e-stamped legal agreements, professional deep cleaning, and full custodial landlord management.
             </p>
           </div>
 
-          <div className="p-4 sm:p-5 bg-white rounded-2xl border border-zinc-200">
-            <h4 className="font-bold text-sm text-zinc-900 font-serif mb-1">
+          <div className="p-4 sm:p-5 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+            <h4 className="font-bold text-sm text-zinc-900 dark:text-zinc-50 font-serif mb-1">
               Are your digital rental agreements legally admissible in Indian courts?
             </h4>
-            <p className="text-xs text-zinc-600 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Yes, 100%. Our rental agreements are drafted by legal specialists compliant with the Indian Information Technology Act (2000) and the Indian Evidence Act. We procure official state government e-stamp paper and execute Aadhaar e-Sign, which holds equivalent legal standing to a physical paper signature without requiring in-person visits to registrar offices.
             </p>
           </div>
 
-          <div className="p-4 sm:p-5 bg-white rounded-2xl border border-zinc-200">
-            <h4 className="font-bold text-sm text-zinc-900 font-serif mb-1">
+          <div className="p-4 sm:p-5 bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+            <h4 className="font-bold text-sm text-zinc-900 dark:text-zinc-50 font-serif mb-1">
               What does an "Assisted Property Tour" mean?
             </h4>
-            <p className="text-xs text-zinc-600 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Unlike traditional classifieds where tenants are left to wander around or deal with no-show brokers, a Luckprops Relationship Manager coordinates gate pass security clearance, waits at the property, accompanies you through each room, and provides objective insights on water timing, society maintenance, and neighborhood amenities.
             </p>
           </div>
@@ -689,23 +689,23 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ navigate }) => {
 
       {/* 6. BOTTOM BANNER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#FAF9F6] border border-zinc-200 rounded-3xl p-6 sm:p-12 text-center space-y-4">
-          <h3 className="text-xl sm:text-2xl lg:text-3xl font-serif font-bold text-zinc-950">
+        <div className="bg-[#FAF9F6] dark:bg-[#111915] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-12 text-center space-y-4">
+          <h3 className="text-xl sm:text-2xl lg:text-3xl font-serif font-bold text-zinc-950 dark:text-zinc-50">
             Ready to experience India’s cleanest rental platform?
           </h3>
-          <p className="text-xs sm:text-sm text-zinc-600 max-w-xl mx-auto">
+          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto">
             Find your next home with complete peace of mind, or list your property with zero middleman spam.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               onClick={() => navigate('/properties')}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-bold transition-all shadow-sm cursor-pointer"
             >
               Browse Verified Properties
             </button>
             <button
               onClick={() => navigate('/list-property')}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white border border-zinc-300 hover:border-zinc-400 text-zinc-800 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white dark:bg-[#17211C] border border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 text-zinc-800 dark:text-zinc-100 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
             >
               List Your Space (Free)
             </button>

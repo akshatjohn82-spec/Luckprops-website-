@@ -261,44 +261,44 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
   if (!user) {
     return (
       <div className="max-w-2xl mx-auto py-16 px-4 text-center space-y-6 animate-in fade-in duration-200">
-        <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-[#0F3D2E] flex items-center justify-center mx-auto shadow-sm">
+        <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-[#0F3D2E] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border dark:border-emerald-800/60 flex items-center justify-center mx-auto shadow-sm">
           <Building2 className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
-          <span className="px-3 py-1 rounded-full bg-emerald-100 text-[#0F3D2E] text-xs font-bold uppercase tracking-wider">
+          <span className="px-3 py-1 rounded-full bg-emerald-100 text-[#0F3D2E] dark:bg-emerald-950/70 dark:text-emerald-300 dark:border dark:border-emerald-800/60 text-xs font-bold uppercase tracking-wider">
             Owner & Landlord Portal
           </span>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950">
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950 dark:text-zinc-50">
             Sign In to List Your Property on Luckprops
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-600 max-w-lg mx-auto">
+          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-lg mx-auto">
             Join thousands of genuine homeowners and property managers across India. Enjoy direct verified tenant leads, transparent listing, and rapid admin review.
           </p>
         </div>
 
         {/* 3 Value Points */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-          <div className="p-4 rounded-xl bg-white border border-zinc-200 space-y-1 shadow-2xs">
-            <div className="text-emerald-700 font-bold text-xs flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <div className="p-4 rounded-xl bg-white border border-zinc-200 dark:bg-[#111915] dark:border-zinc-800 space-y-1 shadow-2xs">
+            <div className="text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Direct Listing</span>
             </div>
-            <p className="text-[11px] text-zinc-500">Keep 100% of your rent with direct verified tenants.</p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Keep 100% of your rent with direct verified tenants.</p>
           </div>
-          <div className="p-4 rounded-xl bg-white border border-zinc-200 space-y-1 shadow-2xs">
-            <div className="text-emerald-700 font-bold text-xs flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <div className="p-4 rounded-xl bg-white border border-zinc-200 dark:bg-[#111915] dark:border-zinc-800 space-y-1 shadow-2xs">
+            <div className="text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Direct Lead Alerts</span>
             </div>
-            <p className="text-[11px] text-zinc-500">Instant notifications whenever a tenant inquires.</p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Instant notifications whenever a tenant inquires.</p>
           </div>
-          <div className="p-4 rounded-xl bg-white border border-zinc-200 space-y-1 shadow-2xs">
-            <div className="text-emerald-700 font-bold text-xs flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-emerald-600" />
+          <div className="p-4 rounded-xl bg-white border border-zinc-200 dark:bg-[#111915] dark:border-zinc-800 space-y-1 shadow-2xs">
+            <div className="text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Support Desk</span>
             </div>
-            <p className="text-[11px] text-zinc-500">Call +91 99101 3875 for priority verification assistance.</p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Call +91 99101 3875 for priority verification assistance.</p>
           </div>
         </div>
 
@@ -306,7 +306,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
           <button
             type="button"
             onClick={() => openAuthModal('owner')}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <UserCheck className="w-4 h-4" />
             <span>Sign In / Create Account to List</span>
@@ -314,7 +314,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
           <button
             type="button"
             onClick={() => navigate('/properties')}
-            className="w-full sm:w-auto px-5 py-3 rounded-xl border border-zinc-300 text-zinc-700 hover:bg-zinc-100 text-xs font-semibold transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-5 py-3 rounded-xl border border-zinc-300 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-[#17211C] text-xs font-semibold transition-colors cursor-pointer"
           >
             Explore Rental Properties
           </button>
@@ -326,51 +326,51 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
   if (submittedProperty) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-6">
-        <div className="w-16 h-16 bg-emerald-100 text-emerald-800 rounded-full flex items-center justify-center mx-auto shadow-xs">
+        <div className="w-16 h-16 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border dark:border-emerald-800/60 rounded-full flex items-center justify-center mx-auto shadow-xs">
           <CheckCircle2 className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
-          <span className="text-xs uppercase tracking-wider font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+          <span className="text-xs uppercase tracking-wider font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/70 dark:border-emerald-800/60">
             Pending Admin Verification
           </span>
-          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950">
+          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-zinc-950 dark:text-zinc-50">
             Your Property Has Been Submitted!
           </h2>
-          <p className="text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
-            Thank you, <span className="font-semibold text-zinc-900">{ownerName}</span>. Your listing for <span className="font-semibold text-zinc-900">{submittedProperty.title}</span> has entered the moderation queue.
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
+            Thank you, <span className="font-semibold text-zinc-900 dark:text-zinc-100">{ownerName}</span>. Your listing for <span className="font-semibold text-zinc-900 dark:text-zinc-100">{submittedProperty.title}</span> has entered the moderation queue.
           </p>
         </div>
 
-        <div className="p-4 bg-white rounded-2xl border border-zinc-200 text-left max-w-md mx-auto shadow-2xs space-y-2 text-xs">
-          <div className="flex justify-between border-b border-zinc-100 pb-2">
-            <span className="text-zinc-500">Listing ID</span>
-            <span className="font-mono font-semibold text-zinc-900">{submittedProperty.id}</span>
+        <div className="p-4 bg-white rounded-2xl border border-zinc-200 dark:bg-[#111915] dark:border-zinc-800 text-left max-w-md mx-auto shadow-2xs space-y-2 text-xs">
+          <div className="flex justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2">
+            <span className="text-zinc-500 dark:text-zinc-400">Listing ID</span>
+            <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">{submittedProperty.id}</span>
           </div>
-          <div className="flex justify-between border-b border-zinc-100 pb-2">
-            <span className="text-zinc-500">Location</span>
-            <span className="font-medium text-zinc-900">{submittedProperty.locality}, {submittedProperty.city}</span>
+          <div className="flex justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2">
+            <span className="text-zinc-500 dark:text-zinc-400">Location</span>
+            <span className="font-medium text-zinc-900 dark:text-zinc-100">{submittedProperty.locality}, {submittedProperty.city}</span>
           </div>
-          <div className="flex justify-between border-b border-zinc-100 pb-2">
-            <span className="text-zinc-500">Monthly Rent</span>
-            <span className="font-bold text-emerald-900">₹{submittedProperty.monthlyRent.toLocaleString('en-IN')}</span>
+          <div className="flex justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2">
+            <span className="text-zinc-500 dark:text-zinc-400">Monthly Rent</span>
+            <span className="font-bold text-emerald-900 dark:text-emerald-300">₹{submittedProperty.monthlyRent.toLocaleString('en-IN')}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-zinc-500">Approval Workflow</span>
-            <span className="font-semibold text-amber-700">Pending Review</span>
+            <span className="text-zinc-500 dark:text-zinc-400">Approval Workflow</span>
+            <span className="font-semibold text-amber-700 dark:text-amber-300">Pending Review</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
           <button
             onClick={() => navigate('/admin')}
-            className="px-5 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white text-xs font-semibold shadow-xs"
+            className="px-5 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-xs font-semibold shadow-xs cursor-pointer"
           >
             Review In Admin Dashboard
           </button>
           <button
             onClick={() => navigate('/dashboard')}
-            className="px-5 py-2.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold"
+            className="px-5 py-2.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 dark:border-zinc-700 dark:bg-[#17211C] dark:hover:bg-[#1D2A24] dark:text-zinc-200 text-xs font-semibold cursor-pointer"
           >
             Go to My Dashboard
           </button>
@@ -384,20 +384,20 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
       
       {/* Header */}
       <div className="text-center space-y-2">
-        <span className="text-xs font-bold text-[#0F3D2E] uppercase tracking-wider">
+        <span className="text-xs font-bold text-[#0F3D2E] dark:text-emerald-400 uppercase tracking-wider">
           Owner & Agent Hub
         </span>
-        <h1 className="text-3xl sm:text-4xl font-serif font-bold text-zinc-950 tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-serif font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
           List Your Property on LuckProp
         </h1>
-        <p className="text-sm text-zinc-600 max-w-lg mx-auto">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-lg mx-auto">
           Connect with lakhs of verified tenants across India with transparent, direct owner listing.
         </p>
       </div>
 
       {/* Wizard Progress Bar */}
-      <div className="bg-white rounded-2xl border border-zinc-200 p-4 shadow-2xs">
-        <div className="flex items-center justify-between text-xs font-semibold text-zinc-700 mb-2">
+      <div className="bg-white rounded-2xl border border-zinc-200 dark:bg-[#111915] dark:border-zinc-800 p-4 shadow-2xs">
+        <div className="flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-200 mb-2">
           <span>Step {currentStep} of {totalSteps}: {
             currentStep === 1 ? 'Property Type' :
             currentStep === 2 ? 'Location' :
@@ -407,25 +407,25 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
             currentStep === 6 ? 'Images' :
             currentStep === 7 ? 'Owner Info' : 'Live Preview'
           }</span>
-          <span className="text-[#0F3D2E]">{Math.round((currentStep / totalSteps) * 100)}%</span>
+          <span className="text-[#0F3D2E] dark:text-emerald-400">{Math.round((currentStep / totalSteps) * 100)}%</span>
         </div>
-        <div className="w-full h-2 bg-zinc-100 rounded-full overflow-hidden">
+        <div className="w-full h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
           <div
-            className="h-full bg-[#0F3D2E] transition-all duration-300 rounded-full"
+            className="h-full bg-[#0F3D2E] dark:bg-emerald-500 transition-all duration-300 rounded-full"
             style={{ width: `${(currentStep / totalSteps) * 100}%` }}
           />
         </div>
       </div>
 
       {/* Step Form Container */}
-      <div className="bg-white rounded-2xl border border-zinc-200/90 p-6 sm:p-8 shadow-sm">
+      <div className="bg-white rounded-2xl border border-zinc-200/90 dark:bg-[#111915] dark:border-zinc-800 p-6 sm:p-8 shadow-sm">
         
         {/* STEP 1: PROPERTY TYPE */}
         {currentStep === 1 && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">What kind of property are you listing?</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Select the primary category that describes this rental space.</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">What kind of property are you listing?</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Select the primary category that describes this rental space.</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -436,13 +436,13 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                   onClick={() => setPropertyType(t)}
                   className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                     propertyType === t
-                      ? 'border-[#0F3D2E] bg-emerald-50/60 ring-1 ring-[#0F3D2E] text-zinc-950 font-bold'
-                      : 'border-zinc-200 hover:border-zinc-300 text-zinc-700'
+                      ? 'border-[#0F3D2E] bg-emerald-50/60 ring-1 ring-[#0F3D2E] text-zinc-950 font-bold dark:border-emerald-500 dark:bg-emerald-950/60 dark:ring-emerald-500 dark:text-zinc-50'
+                      : 'border-zinc-200 hover:border-zinc-300 text-zinc-700 dark:border-zinc-800 dark:bg-[#17211C]/70 dark:hover:border-zinc-600 dark:text-zinc-200'
                   }`}
                 >
-                  <Building2 className={`w-5 h-5 mb-2 ${propertyType === t ? 'text-[#0F3D2E]' : 'text-zinc-400'}`} />
+                  <Building2 className={`w-5 h-5 mb-2 ${propertyType === t ? 'text-[#0F3D2E] dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'}`} />
                   <p className="text-sm font-semibold">{t}</p>
-                  <p className="text-[11px] text-zinc-500 font-normal mt-0.5">
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 font-normal mt-0.5">
                     {t === 'PG' ? 'Co-living or paying guest' :
                      t === 'Flat' ? 'Independent flat or floor' :
                      t === 'Apartment' ? 'Gated society high-rise' :
@@ -454,7 +454,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
             </div>
 
             <div className="pt-2">
-              <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-2">
                 Room / BHK Configuration
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -465,8 +465,8 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                     onClick={() => setBhk(b)}
                     className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                       bhk === b
-                        ? 'bg-[#0F3D2E] text-white border-[#0F3D2E]'
-                        : 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100'
+                        ? 'bg-[#0F3D2E] text-white border-[#0F3D2E] dark:bg-emerald-500 dark:text-zinc-950 dark:border-emerald-500'
+                        : 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100 dark:bg-[#17211C] dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-[#1D2A24]'
                     }`}
                   >
                     {b}
@@ -481,28 +481,28 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         {currentStep === 2 && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">Where is your property located?</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Accurate pin-code and locality helps verified tenants reach you.</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">Where is your property located?</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Accurate pin-code and locality helps verified tenants reach you.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">State / Region</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">State / Region</label>
                 <input
                   type="text"
                   value={state}
                   onChange={(e) => setState(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                   placeholder="e.g. Karnataka, Delhi NCR, Gujarat"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">City *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">City *</label>
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 cursor-pointer"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
                 >
                   {cities.map(c => (
                     <option key={c.cityId} value={c.cityName}>{c.cityName}</option>
@@ -511,46 +511,46 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Locality / Sector *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Locality / Sector *</label>
                 <input
                   type="text"
                   value={locality}
                   onChange={(e) => setLocality(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                   placeholder="e.g. Sector 62, Koramangala 4th Block, Salt Lake"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Pincode *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Pincode *</label>
                 <input
                   type="text"
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                   placeholder="e.g. 201309"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Complete Building Address *</label>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Complete Building Address *</label>
               <textarea
                 rows={2}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 resize-none"
+                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500 resize-none"
                 placeholder="Tower 3, Flat 904, Stellar Greens Society, Near Electronic City Metro"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Landmark (Optional)</label>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Landmark (Optional)</label>
               <input
                 type="text"
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                 placeholder="Opposite Fortis Hospital or Behind Starbucks"
               />
             </div>
@@ -561,84 +561,84 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         {currentStep === 3 && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">Property Details & Specifications</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Key physical specifications for prospective tenants.</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">Property Details & Specifications</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Key physical specifications for prospective tenants.</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Listing Title *</label>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Listing Title *</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                 placeholder="e.g. Modern Sunlit 2 BHK Flat with Balcony in Sector 62"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Property Description *</label>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Property Description *</label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 resize-none"
+                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500 resize-none"
                 placeholder="Describe the lifestyle, sunlight, modular kitchen, society amenities, and nearby metro station..."
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Bedrooms</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Bedrooms</label>
                 <input
                   type="number"
                   min="0"
                   value={bedrooms}
                   onChange={(e) => setBedrooms(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Bathrooms</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Bathrooms</label>
                 <input
                   type="number"
                   min="1"
                   value={bathrooms}
                   onChange={(e) => setBathrooms(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Area (sq.ft)</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Area (sq.ft)</label>
                 <input
                   type="number"
                   value={areaSqFt}
                   onChange={(e) => setAreaSqFt(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Property Age (Yrs)</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Property Age (Yrs)</label>
                 <input
                   type="number"
                   min="0"
                   value={propertyAgeYears}
                   onChange={(e) => setPropertyAgeYears(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Furnishing Status</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Furnishing Status</label>
                 <select
                   value={furnishing}
                   onChange={(e) => setFurnishing(e.target.value as FurnishingStatus)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 cursor-pointer"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
                 >
                   <option value="Furnished">Fully Furnished</option>
                   <option value="Semi-Furnished">Semi-Furnished</option>
@@ -647,22 +647,22 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Floor Level</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Floor Level</label>
                 <input
                   type="number"
                   value={floor}
                   onChange={(e) => setFloor(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Total Floors in Block</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Total Floors in Block</label>
                 <input
                   type="number"
                   value={totalFloors}
                   onChange={(e) => setTotalFloors(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
             </div>
@@ -673,61 +673,61 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         {currentStep === 4 && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">Pricing & Financial Terms</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Clear financial expectations in Indian Rupees (₹).</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">Pricing & Financial Terms</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Clear financial expectations in Indian Rupees (₹).</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Monthly Rent (₹) *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Monthly Rent (₹) *</label>
                 <input
                   type="number"
                   value={monthlyRent}
                   onChange={(e) => setMonthlyRent(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-bold text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-bold text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Security Deposit (₹) *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Security Deposit (₹) *</label>
                 <input
                   type="number"
                   value={securityDeposit}
                   onChange={(e) => setSecurityDeposit(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-bold text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-bold text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Monthly Maintenance (₹)</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Monthly Maintenance (₹)</label>
                 <input
                   type="number"
                   value={maintenanceCharges}
                   onChange={(e) => setMaintenanceCharges(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Commission / Fee (₹, 0 for Direct Owner)</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Commission / Fee (₹, 0 for Direct Owner)</label>
                 <input
                   type="number"
                   value={brokerage}
                   onChange={(e) => setBrokerage(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">Available From</label>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Available From</label>
               <select
                 value={availabilityStatus}
                 onChange={(e) => {
                   setAvailabilityStatus(e.target.value as AvailabilityStatus);
                   setAvailableFrom(e.target.value);
                 }}
-                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 cursor-pointer"
+                className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
               >
                 <option value="Immediate">Immediately Available</option>
                 <option value="Within 15 Days">Within 15 Days</option>
@@ -742,8 +742,8 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         {currentStep === 5 && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">Select All Available Amenities</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">High-impact features that make your listing stand out.</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">Select All Available Amenities</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">High-impact features that make your listing stand out.</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto pr-1">
@@ -756,12 +756,12 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                     onClick={() => toggleAmenity(amenity.id)}
                     className={`p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-[#0F3D2E] bg-emerald-50/70 text-[#0F3D2E] font-semibold'
-                        : 'border-zinc-200 text-zinc-700 hover:border-zinc-300 bg-zinc-50/50'
+                        ? 'border-[#0F3D2E] bg-emerald-50/70 text-[#0F3D2E] font-semibold dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : 'border-zinc-200 text-zinc-700 hover:border-zinc-300 bg-zinc-50/50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600 dark:bg-[#17211C]/60'
                     }`}
                   >
                     <span className="text-xs">{amenity.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#0F3D2E]" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#0F3D2E] dark:text-emerald-400" />}
                   </button>
                 );
               })}
@@ -773,8 +773,8 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         {currentStep === 6 && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">Upload & Reorder Property Photos</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Add clear photos of the living room, bedrooms, kitchen, and washroom.</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">Upload & Reorder Property Photos</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Add clear photos of the living room, bedrooms, kitchen, and washroom.</p>
             </div>
 
             {/* Existing Images Strip */}
@@ -782,8 +782,8 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
               {images.map((img, idx) => (
                 <div
                   key={img.id}
-                  className={`relative rounded-xl overflow-hidden aspect-[16/10] border-2 bg-zinc-100 group ${
-                    img.isCover ? 'border-[#0F3D2E] ring-2 ring-[#0F3D2E]/20' : 'border-zinc-200'
+                  className={`relative rounded-xl overflow-hidden aspect-[16/10] border-2 bg-zinc-100 dark:bg-zinc-900 group ${
+                    img.isCover ? 'border-[#0F3D2E] ring-2 ring-[#0F3D2E]/20 dark:border-emerald-400 dark:ring-emerald-400/20' : 'border-zinc-200 dark:border-zinc-800'
                   }`}
                 >
                   <img
@@ -793,7 +793,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                     referrerPolicy="no-referrer"
                   />
                   {img.isCover && (
-                    <span className="absolute top-2 left-2 bg-[#0F3D2E] text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
+                    <span className="absolute top-2 left-2 bg-[#0F3D2E] text-white dark:bg-emerald-500 dark:text-zinc-950 text-[10px] font-bold px-2 py-0.5 rounded-md">
                       Cover Photo
                     </span>
                   )}
@@ -802,7 +802,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setCoverImage(idx)}
-                        className="px-2 py-1 bg-white text-zinc-900 text-[10px] font-semibold rounded-md shadow-xs"
+                        className="px-2 py-1 bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100 dark:border dark:border-zinc-700 text-[10px] font-semibold rounded-md shadow-xs"
                       >
                         Set as Cover
                       </button>
@@ -820,8 +820,8 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
             </div>
 
             {/* Add Image URL / Drag & Drop simulator */}
-            <div className="pt-2 border-t border-zinc-200">
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                 Add Image by URL or High-Res Photo link
               </label>
               <div className="flex gap-2">
@@ -830,12 +830,12 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                   value={customImageUrl}
                   onChange={(e) => setCustomImageUrl(e.target.value)}
                   placeholder="https://images.unsplash.com/photo-..."
-                  className="flex-1 px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="flex-1 px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                 />
                 <button
                   type="button"
                   onClick={handleAddImage}
-                  className="px-4 py-2 bg-[#0F3D2E] text-white text-xs font-semibold rounded-lg hover:bg-[#164E3B] cursor-pointer"
+                  className="px-4 py-2 bg-[#0F3D2E] text-white text-xs font-semibold rounded-lg hover:bg-[#164E3B] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 cursor-pointer"
                 >
                   Add Photo
                 </button>
@@ -848,53 +848,53 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         {currentStep === 7 && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">Owner / Contact Information</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">How prospective tenants will reach out to you.</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">Owner / Contact Information</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">How prospective tenants will reach out to you.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Your Full Name *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Your Full Name *</label>
                 <input
                   type="text"
                   required
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                   placeholder="e.g. Vikramaditya Sharma"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">WhatsApp / Phone Number *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">WhatsApp / Phone Number *</label>
                 <input
                   type="tel"
                   required
                   value={ownerPhone}
                   onChange={(e) => setOwnerPhone(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                   placeholder="+91 98101 44521"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Email Address *</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Email Address *</label>
                 <input
                   type="email"
                   required
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 dark:placeholder-zinc-500"
                   placeholder="owner@example.com"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Listing As</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Listing As</label>
                 <select
                   value={ownerRole}
                   onChange={(e) => setOwnerRole(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 cursor-pointer"
+                  className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 dark:bg-[#0B100E] dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
                 >
                   <option value="Owner">Property Owner</option>
                   <option value="Verified Agent">Verified Agent</option>
@@ -909,8 +909,8 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         {currentStep === 8 && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-lg font-bold text-zinc-900 font-serif">Review Your Listing Preview</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">This is exactly how tenants will view your property on Luckprops.</p>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 font-serif">Review Your Listing Preview</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">This is exactly how tenants will view your property on Luckprops.</p>
             </div>
 
             <div className="max-w-md mx-auto">
@@ -920,11 +920,11 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
               />
             </div>
 
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-950 flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="p-4 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800/60 rounded-xl text-xs text-emerald-950 dark:text-emerald-100 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">Next step: Verification Audit</p>
-                <p className="text-emerald-800 leading-relaxed mt-0.5">
+                <p className="text-emerald-800 dark:text-emerald-300 leading-relaxed mt-0.5">
                   Upon clicking submit, your property is queued for Luckprops agent moderation to verify authenticity. You will be able to review and approve it from the Admin Panel.
                 </p>
               </div>
@@ -933,12 +933,12 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
         )}
 
         {/* Navigation Controls Bar */}
-        <div className="pt-8 border-t border-zinc-200 flex items-center justify-between">
+        <div className="pt-8 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
           <button
             type="button"
             disabled={currentStep === 1}
             onClick={() => setCurrentStep(prev => Math.max(1, prev - 1))}
-            className="px-4 py-2 rounded-xl border border-zinc-300 text-xs font-semibold text-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-zinc-50 flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl border border-zinc-300 text-xs font-semibold text-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-[#17211C] flex items-center gap-1.5 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Previous</span>
@@ -958,7 +958,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
                 }
                 setCurrentStep(prev => Math.min(totalSteps, prev + 1));
               }}
-              className="px-5 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
               <span>Next Step</span>
               <ChevronRight className="w-4 h-4" />
@@ -968,7 +968,7 @@ export const ListPropertyView: React.FC<ListPropertyViewProps> = ({
               type="button"
               disabled={isSubmitting}
               onClick={handleFinalSubmit}
-              className="px-6 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white text-xs font-bold shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-[#0F3D2E] hover:bg-[#164E3B] text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-xs font-bold shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Check className="w-4 h-4" />
               <span>{isSubmitting ? 'Submitting...' : 'Submit Property for Approval'}</span>

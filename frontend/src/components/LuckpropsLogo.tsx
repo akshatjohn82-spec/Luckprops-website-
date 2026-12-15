@@ -47,7 +47,7 @@ export const LuckpropsLogo: React.FC<LuckpropsLogoProps> = ({
         className={`relative ${imageSizes[size]} shrink-0 overflow-hidden shadow-xs border transition-transform duration-200 group-hover:scale-105 flex items-center justify-center ${
           inverted
             ? 'border-amber-400/20 bg-[#0F3D2E] shadow-emerald-950/40'
-            : 'border-emerald-900/10 bg-[#0F3D2E] shadow-sm'
+            : 'border-emerald-900/10 dark:border-emerald-500/30 bg-[#0F3D2E] shadow-sm'
         }`}
       >
         {!hasError ? (
@@ -77,7 +77,7 @@ export const LuckpropsLogo: React.FC<LuckpropsLogoProps> = ({
         <div className="flex items-center gap-1.5 leading-none">
           <span
             className={`font-black tracking-tight font-serif ${textSizes[size]} ${
-              inverted ? 'text-white' : 'text-[#18181B]'
+              inverted ? 'text-white' : 'text-[#18181B] dark:text-zinc-50'
             }`}
           >
             Luckprops
@@ -88,7 +88,7 @@ export const LuckpropsLogo: React.FC<LuckpropsLogoProps> = ({
         {showTagline && (
           <span
             className={`tracking-wider font-semibold capitalize mt-0.5 hidden sm:block ${taglineSizes[size]} ${
-              inverted ? 'text-amber-300/90' : 'text-[#0F3D2E]'
+              inverted ? 'text-amber-300/90' : 'text-[#0F3D2E] dark:text-emerald-300'
             }`}
           >
             Apne Ghar Jesa Kuch Nahi

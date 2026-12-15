@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Property, PropertyFilters, PropertyType } from './types';
 import { getAllProperties, getPropertyBySlug, getPropertyById } from './data/db';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { CompareProvider } from './context/CompareContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
@@ -56,6 +57,8 @@ function AppContent() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const lastTrackedPathRef = useRef<string | null>(null);
+
   // Sync route changes
   const navigate = (path: string) => {
     window.history.pushState({}, '', path);
@@ -63,9 +66,20 @@ function AppContent() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Route parser
+  // Route parser & Meta Pixel SPA route PageView tracking
   useEffect(() => {
     setProperties(getAllProperties());
+
+    if (lastTrackedPathRef.current === null) {
+      // Initial PageView is fired by index.html Meta Pixel snippet
+      lastTrackedPathRef.current = currentPath;
+    } else if (lastTrackedPathRef.current !== currentPath) {
+      lastTrackedPathRef.current = currentPath;
+      const fbqFn = (window as Window & { fbq?: (...args: unknown[]) => void }).fbq;
+      if (typeof fbqFn === 'function') {
+        fbqFn('track', 'PageView');
+      }
+    }
 
     if (currentPath.startsWith('/property/')) {
       const slugOrId = currentPath.replace('/property/', '');
@@ -163,7 +177,7 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-zinc-900 selection:bg-[#0F3D2E] selection:text-white font-sans antialiased">
+    <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-zinc-900 dark:bg-[#090D0B] dark:text-zinc-100 selection:bg-[#0F3D2E] selection:text-white dark:selection:bg-emerald-500/30 dark:selection:text-emerald-100 font-sans antialiased transition-colors duration-200">
       {/* Sticky Header Navbar */}
       <Navbar currentPath={currentPath} navigate={navigate} />
 
@@ -222,11 +236,11 @@ function AppContent() {
             />
           ) : (
             <div className="max-w-xl mx-auto py-24 text-center px-4">
-              <h2 className="text-xl font-bold text-zinc-900 font-serif">Property Not Found</h2>
-              <p className="text-xs text-zinc-500 mt-2">The requested listing may have been rented or removed.</p>
+              <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 font-serif">Property Not Found</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2">The requested listing may have been rented or removed.</p>
               <button
                 onClick={() => navigate('/properties')}
-                className="mt-4 px-4 py-2 bg-[#0F3D2E] text-white text-xs font-semibold rounded-xl"
+                className="mt-4 px-4 py-2 bg-[#0F3D2E] dark:bg-emerald-500 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl cursor-pointer"
               >
                 Back to Properties Catalog
               </button>
@@ -281,12 +295,14 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <CompareProvider>
-          <AppContent />
-        </CompareProvider>
-      </AuthProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <CompareProvider>
+            <AppContent />
+          </CompareProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

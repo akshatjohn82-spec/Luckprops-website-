@@ -70,21 +70,21 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   const panelContent = (
-    <div className="space-y-6 text-sm text-zinc-800">
+    <div className="space-y-6 text-sm text-zinc-800 dark:text-zinc-200">
       {/* Header with Results Count & Reset */}
-      <div className="flex items-center justify-between pb-3 border-b border-zinc-200">
+      <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[#0F3D2E]" />
-          <span className="font-bold text-zinc-900 text-base">Filters</span>
+          <SlidersHorizontal className="w-4 h-4 text-[#0F3D2E] dark:text-emerald-400" />
+          <span className="font-bold text-zinc-900 dark:text-zinc-100 text-base">Filters</span>
           {totalResultsCount !== undefined && (
-            <span className="text-xs bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded-full font-medium">
+            <span className="text-xs bg-zinc-100 dark:bg-[#19231E] text-zinc-600 dark:text-zinc-300 px-2 py-0.5 rounded-full font-medium">
               {totalResultsCount} spaces
             </span>
           )}
         </div>
         <button
           onClick={onReset}
-          className="text-xs text-zinc-500 hover:text-rose-600 font-medium flex items-center gap-1 transition-colors cursor-pointer"
+          className="text-xs text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 font-medium flex items-center gap-1 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-3 h-3" />
           <span>Reset</span>
@@ -92,31 +92,31 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Verified Only Toggle */}
-      <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-center justify-between">
+      <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/70 rounded-xl flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-800" />
+          <ShieldCheck className="w-4 h-4 text-emerald-800 dark:text-emerald-300" />
           <div>
-            <p className="text-xs font-bold text-emerald-950">Verified Properties Only</p>
-            <p className="text-[10px] text-emerald-700">Inspected by LuckProp agents</p>
+            <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">Verified Properties Only</p>
+            <p className="text-[10px] text-emerald-700 dark:text-emerald-400">Inspected by LuckProp agents</p>
           </div>
         </div>
         <input
           type="checkbox"
           checked={!!filters.verifiedOnly}
           onChange={(e) => onChange({ ...filters, verifiedOnly: e.target.checked })}
-          className="w-4 h-4 text-[#0F3D2E] rounded-sm focus:ring-emerald-500 cursor-pointer accent-[#0F3D2E]"
+          className="w-4 h-4 text-[#0F3D2E] rounded-sm focus:ring-emerald-500 cursor-pointer accent-[#0F3D2E] dark:accent-emerald-500"
         />
       </div>
 
       {/* City / Location */}
       <div className="space-y-2">
-        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
           City / Hub
         </label>
         <select
           value={filters.city || 'all'}
           onChange={(e) => handleCityChange(e.target.value)}
-          className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 focus:outline-hidden focus:border-[#0F3D2E] focus:ring-1 focus:ring-[#0F3D2E] cursor-pointer"
+          className="w-full px-3 py-2 bg-white dark:bg-[#0B100E] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs font-medium text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#0F3D2E] dark:focus:border-emerald-500 focus:ring-1 focus:ring-[#0F3D2E] dark:focus:ring-emerald-500 cursor-pointer"
         >
           <option value="all">All India (Any City)</option>
           {cities.map(c => (
@@ -129,7 +129,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
       {/* Property Type Radio / Chips */}
       <div className="space-y-2">
-        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
           Property Type
         </label>
         <div className="flex flex-wrap gap-1.5">
@@ -142,8 +142,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 onClick={() => handleTypeChange(t)}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[#0F3D2E] text-white shadow-2xs'
-                    : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-300'
+                    ? 'bg-[#0F3D2E] dark:bg-emerald-500 text-white dark:text-zinc-950 dark:font-bold shadow-2xs'
+                    : 'bg-white dark:bg-[#17211C] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600'
                 }`}
               >
                 {t}
@@ -155,9 +155,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
       {/* Monthly Budget Slider / Range */}
       <div className="space-y-2">
-        <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
           <span>Max Monthly Rent</span>
-          <span className="text-[#0F3D2E] font-bold">
+          <span className="text-[#0F3D2E] dark:text-emerald-300 font-bold">
             {filters.maxRent ? `₹${filters.maxRent.toLocaleString('en-IN')}` : 'No Limit'}
           </span>
         </div>
@@ -168,9 +168,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           step="2000"
           value={filters.maxRent || 150000}
           onChange={(e) => onChange({ ...filters, maxRent: Number(e.target.value) })}
-          className="w-full accent-[#0F3D2E] cursor-pointer"
+          className="w-full accent-[#0F3D2E] dark:accent-emerald-400 cursor-pointer"
         />
-        <div className="flex justify-between text-[10px] text-zinc-600">
+        <div className="flex justify-between text-[10px] text-zinc-600 dark:text-zinc-400">
           <span>₹8k</span>
           <span>₹35k</span>
           <span>₹75k</span>
@@ -180,7 +180,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
       {/* BHK / Room Type */}
       <div className="space-y-2">
-        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
           Configuration (BHK / Room)
         </label>
         <div className="grid grid-cols-2 gap-1.5">
@@ -193,12 +193,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 onClick={() => handleBhkToggle(b)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-left flex items-center justify-between transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-emerald-50/90 border-[#0F3D2E] text-[#0F3D2E] font-semibold'
-                    : 'bg-white border-zinc-200 text-zinc-700 hover:border-zinc-300'
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/70 border-[#0F3D2E] dark:border-emerald-400 text-[#0F3D2E] dark:text-emerald-300 font-semibold'
+                    : 'bg-white dark:bg-[#17211C] border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-600'
                 }`}
               >
                 <span>{b}</span>
-                {isSelected && <Check className="w-3 h-3 text-[#0F3D2E]" />}
+                {isSelected && <Check className="w-3 h-3 text-[#0F3D2E] dark:text-emerald-300" />}
               </button>
             );
           })}
@@ -207,7 +207,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
       {/* Furnishing Status */}
       <div className="space-y-2">
-        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
           Furnishing
         </label>
         <div className="space-y-1">
@@ -216,13 +216,13 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             return (
               <label
                 key={f}
-                className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer hover:text-zinc-950 py-0.5"
+                className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer hover:text-zinc-950 dark:hover:text-white py-0.5"
               >
                 <input
                   type="checkbox"
                   checked={!!isSelected}
                   onChange={() => handleFurnishingToggle(f)}
-                  className="w-3.5 h-3.5 rounded-sm accent-[#0F3D2E]"
+                  className="w-3.5 h-3.5 rounded-sm accent-[#0F3D2E] dark:accent-emerald-500"
                 />
                 <span>{f}</span>
               </label>
@@ -233,7 +233,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
       {/* Availability Status */}
       <div className="space-y-2">
-        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
+        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
           Availability
         </label>
         <div className="space-y-1">
@@ -242,13 +242,13 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             return (
               <label
                 key={a}
-                className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer hover:text-zinc-950 py-0.5"
+                className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer hover:text-zinc-950 dark:hover:text-white py-0.5"
               >
                 <input
                   type="checkbox"
                   checked={!!isSelected}
                   onChange={() => handleAvailabilityToggle(a)}
-                  className="w-3.5 h-3.5 rounded-sm accent-[#0F3D2E]"
+                  className="w-3.5 h-3.5 rounded-sm accent-[#0F3D2E] dark:accent-emerald-500"
                 />
                 <span>{a}</span>
               </label>
@@ -258,8 +258,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Key Amenities */}
-      <div className="space-y-2 pt-2 border-t border-zinc-200">
-        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
+      <div className="space-y-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
           Key Amenities
         </label>
         <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
@@ -268,13 +268,13 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             return (
               <label
                 key={amenity.id}
-                className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer hover:text-zinc-950 py-0.5"
+                className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer hover:text-zinc-950 dark:hover:text-white py-0.5"
               >
                 <input
                   type="checkbox"
                   checked={!!isSelected}
                   onChange={() => handleAmenityToggle(amenity.id)}
-                  className="w-3.5 h-3.5 rounded-sm accent-[#0F3D2E]"
+                  className="w-3.5 h-3.5 rounded-sm accent-[#0F3D2E] dark:accent-emerald-500"
                 />
                 <span>{amenity.name}</span>
               </label>
@@ -289,7 +289,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     <>
       {/* Desktop Sticky Sidebar */}
       <aside className="hidden lg:block w-72 shrink-0">
-        <div className="bg-white rounded-2xl border border-zinc-200/90 p-5 shadow-2xs sticky top-24">
+        <div className="bg-white dark:bg-[#121A16] rounded-2xl border border-zinc-200/90 dark:border-zinc-800 p-5 shadow-2xs sticky top-24">
           {panelContent}
         </div>
       </aside>
@@ -301,21 +301,21 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={onCloseMobileDrawer}
           />
-          <div className="relative bg-white rounded-t-3xl max-h-[85vh] overflow-y-auto p-5 shadow-2xl z-50 animate-in slide-in-from-bottom duration-300">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b border-zinc-100">
-              <span className="font-bold text-base text-zinc-900">Filter Properties</span>
+          <div className="relative bg-white dark:bg-[#121A16] rounded-t-3xl max-h-[85vh] overflow-y-auto p-5 shadow-2xl z-50 border-t border-zinc-200 dark:border-zinc-800 animate-in slide-in-from-bottom duration-300">
+            <div className="flex justify-between items-center mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-800">
+              <span className="font-bold text-base text-zinc-900 dark:text-zinc-50">Filter Properties</span>
               <button
                 onClick={onCloseMobileDrawer}
-                className="p-1 rounded-full text-zinc-500 hover:bg-zinc-100"
+                className="p-1 rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             {panelContent}
-            <div className="pt-5 mt-4 border-t border-zinc-100 sticky bottom-0 bg-white">
+            <div className="pt-5 mt-4 border-t border-zinc-100 dark:border-zinc-800 sticky bottom-0 bg-white dark:bg-[#121A16]">
               <button
                 onClick={onCloseMobileDrawer}
-                className="w-full py-3 rounded-xl bg-[#0F3D2E] text-white font-semibold text-sm hover:bg-[#164E3B] transition-colors"
+                className="w-full py-3 rounded-xl bg-[#0F3D2E] dark:bg-emerald-500 text-white dark:text-zinc-950 font-semibold dark:font-bold text-sm hover:bg-[#164E3B] dark:hover:bg-emerald-400 transition-colors"
               >
                 Show Results
               </button>

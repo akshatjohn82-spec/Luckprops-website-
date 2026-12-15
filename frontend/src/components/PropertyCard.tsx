@@ -69,10 +69,10 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
     <article
       id={`property-card-${property.id}`}
       onClick={onClick}
-      className="group bg-white rounded-xl border border-zinc-200/90 shadow-2xs hover:shadow-md transition-all duration-300 flex flex-col overflow-hidden cursor-pointer"
+      className="group bg-white dark:bg-[#121A16] rounded-xl border border-zinc-200/90 dark:border-zinc-800 hover:dark:border-emerald-700/60 shadow-2xs hover:shadow-md transition-all duration-300 flex flex-col overflow-hidden cursor-pointer"
     >
       {/* Top Image Container */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-900">
         <img
           src={images[currentImageIndex]?.url || images[0]?.url}
           alt={property.title}
@@ -167,61 +167,61 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           {/* Price Header */}
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1">
-              <span className="text-xl font-bold text-zinc-900 tracking-tight">
+              <span className="text-xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight">
                 ₹{property.monthlyRent.toLocaleString('en-IN')}
               </span>
-              <span className="text-xs text-zinc-500 font-normal">/month</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400 font-normal">/month</span>
             </div>
             {property.securityDeposit > 0 && (
-              <span className="text-[11px] text-zinc-500 font-medium">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
                 Deposit: ₹{(property.securityDeposit / 1000).toFixed(0)}k
               </span>
             )}
           </div>
 
           {/* Title */}
-          <h3 className="text-sm font-semibold text-zinc-900 line-clamp-1 group-hover:text-[#0F3D2E] transition-colors">
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-1 group-hover:text-[#0F3D2E] dark:group-hover:text-emerald-300 transition-colors">
             {property.title}
           </h3>
 
           {/* Location */}
-          <div className="flex items-center gap-1 text-xs text-zinc-600">
-            <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+          <div className="flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
+            <MapPin className="w-3.5 h-3.5 text-zinc-400 dark:text-emerald-400/80 shrink-0" />
             <span className="truncate">{property.locality}, {property.city}</span>
           </div>
 
           {/* Spec Badges: BHK, Bath, Area, Furnishing */}
-          <div className="flex items-center gap-2 pt-1 text-[11px] text-zinc-600 flex-wrap">
-            <div className="flex items-center gap-1 bg-zinc-50 border border-zinc-200/70 px-2 py-0.5 rounded-md">
-              <Bed className="w-3 h-3 text-zinc-400" />
+          <div className="flex items-center gap-2 pt-1 text-[11px] text-zinc-600 dark:text-zinc-300 flex-wrap">
+            <div className="flex items-center gap-1 bg-zinc-50 dark:bg-[#19231E] border border-zinc-200/70 dark:border-zinc-700/80 px-2 py-0.5 rounded-md">
+              <Bed className="w-3 h-3 text-zinc-400 dark:text-zinc-400" />
               <span>{property.bhk}</span>
             </div>
 
             {property.bathrooms > 0 && (
-              <div className="flex items-center gap-1 bg-zinc-50 border border-zinc-200/70 px-2 py-0.5 rounded-md">
-                <Bath className="w-3 h-3 text-zinc-400" />
+              <div className="flex items-center gap-1 bg-zinc-50 dark:bg-[#19231E] border border-zinc-200/70 dark:border-zinc-700/80 px-2 py-0.5 rounded-md">
+                <Bath className="w-3 h-3 text-zinc-400 dark:text-zinc-400" />
                 <span>{property.bathrooms} Bath</span>
               </div>
             )}
 
-            <div className="flex items-center gap-1 bg-zinc-50 border border-zinc-200/70 px-2 py-0.5 rounded-md">
-              <Maximize2 className="w-3 h-3 text-zinc-400" />
+            <div className="flex items-center gap-1 bg-zinc-50 dark:bg-[#19231E] border border-zinc-200/70 dark:border-zinc-700/80 px-2 py-0.5 rounded-md">
+              <Maximize2 className="w-3 h-3 text-zinc-400 dark:text-zinc-400" />
               <span>{property.areaSqFt} sq.ft</span>
             </div>
 
-            <div className="bg-zinc-50 border border-zinc-200/70 px-2 py-0.5 rounded-md text-zinc-700">
+            <div className="bg-zinc-50 dark:bg-[#19231E] border border-zinc-200/70 dark:border-zinc-700/80 px-2 py-0.5 rounded-md text-zinc-700 dark:text-zinc-200">
               {property.furnishing}
             </div>
           </div>
         </div>
 
         {/* Footer Meta: Direct Owner / Verified */}
-        <div className="mt-3.5 pt-3 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-500">
-          <div className="flex items-center gap-1 text-emerald-800 font-medium">
+        <div className="mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+          <div className="flex items-center gap-1 text-emerald-800 dark:text-emerald-400 font-medium">
             <Sparkles className="w-3 h-3" />
             <span>{property.brokerage === 0 ? 'Direct Owner Listing' : 'Standard Listing'}</span>
           </div>
-          <span className="text-zinc-500 hover:text-zinc-900 font-medium group-hover:translate-x-0.5 transition-transform">
+          <span className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:group-hover:text-emerald-300 font-medium group-hover:translate-x-0.5 transition-transform">
             View details →
           </span>
         </div>
