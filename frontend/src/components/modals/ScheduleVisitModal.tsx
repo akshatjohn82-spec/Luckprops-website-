@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Property } from '../types';
-import { createVisitSchedule } from '../data/db';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
+import { Property } from '../../types';
+import { createVisitSchedule } from '../../data/db';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { X, Calendar, Clock, CheckCircle2, User, Phone, Mail } from 'lucide-react';
 
 interface ScheduleVisitModalProps {

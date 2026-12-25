@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { PropertyType } from '../types';
-import { getAllCities } from '../data/locations';
+import { PropertyType } from '../../types';
+import { getAllCities } from '../../data/locations';
 import { Search, MapPin, Home, IndianRupee, Layers, ChevronDown } from 'lucide-react';
 
 interface SearchBarProps {

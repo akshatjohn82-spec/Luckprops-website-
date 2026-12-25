@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Property, PropertyFilters } from '../types';
-import { FilterPanel } from '../components/FilterPanel';
-import { PropertyGrid } from '../components/PropertyGrid';
+import { FilterPanel } from '../components/search/FilterPanel';
+import { PropertyGrid } from '../components/property/PropertyGrid';
 import { queryProperties } from '../data/db';
 import { 
   Search, 

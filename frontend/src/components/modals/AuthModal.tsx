@@ -1,8 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
-import { UserRole } from '../types';
-import { LuckpropsLogo } from './LuckpropsLogo';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { UserRole } from '../../types';
+import { LuckpropsLogo } from '../ui/LuckpropsLogo';
 import { 
   X, 
   ShieldCheck, 

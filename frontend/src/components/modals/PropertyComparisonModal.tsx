@@ -1,7 +1,7 @@
 import React from 'react';
-import { Property } from '../types';
-import { useCompare } from '../context/CompareContext';
-import { MASTER_AMENITIES } from '../data/amenities';
+import { Property } from '../../types';
+import { useCompare } from '../../context/CompareContext';
+import { MASTER_AMENITIES } from '../../data/amenities';
 import { CONTACT_PHONE, CONTACT_PHONE_RAW } from './ContactOwnerModal';
 import { 
   X, 

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Property } from '../types';
-import { toggleFavoriteId, isPropertyFavorite } from '../utils/favoriteHelper';
-import { useToast } from '../context/ToastContext';
-import { useCompare } from '../context/CompareContext';
+import { Property } from '../../types';
+import { toggleFavoriteId, isPropertyFavorite } from '../../utils/favoriteHelper';
+import { useToast } from '../../context/ToastContext';
+import { useCompare } from '../../context/CompareContext';
 import { 
   Heart, 
   MapPin, 

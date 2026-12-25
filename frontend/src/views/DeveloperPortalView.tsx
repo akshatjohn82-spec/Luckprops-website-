@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { LuckpropsLogo } from '../components/LuckpropsLogo';
+import { LuckpropsLogo } from '../components/ui/LuckpropsLogo';
 import { sealCredentialsForTransport } from '../utils/credentialCipher';
 import { 
   ShieldCheck, 

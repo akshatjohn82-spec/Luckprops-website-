@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
-import { useCompare } from '../context/CompareContext';
-import { useTheme } from '../context/ThemeContext';
-import { getFavoriteIds } from '../data/db';
-import { LuckpropsLogo } from './LuckpropsLogo';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { useCompare } from '../../context/CompareContext';
+import { useTheme } from '../../context/ThemeContext';
+import { getFavoriteIds } from '../../data/db';
+import { LuckpropsLogo } from '../ui/LuckpropsLogo';
 import { 
   Building2, 
   Heart, 

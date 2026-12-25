@@ -1,7 +1,7 @@
 import React from 'react';
-import { PropertyFilters, PropertyType, FurnishingStatus, AvailabilityStatus } from '../types';
-import { MASTER_AMENITIES } from '../data/amenities';
-import { getAllCities } from '../data/locations';
+import { PropertyFilters, PropertyType, FurnishingStatus, AvailabilityStatus } from '../../types';
+import { MASTER_AMENITIES } from '../../data/amenities';
+import { getAllCities } from '../../data/locations';
 import { 
   SlidersHorizontal, 
   RotateCcw, 

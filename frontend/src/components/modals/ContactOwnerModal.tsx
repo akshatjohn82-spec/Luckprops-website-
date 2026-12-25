@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Property } from '../types';
-import { submitPropertyEnquiry } from '../data/db';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
+import { Property } from '../../types';
+import { submitPropertyEnquiry } from '../../data/db';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { X, Send, Phone, MessageSquare, ShieldCheck, CheckCircle2, Clock } from 'lucide-react';
 
 interface ContactOwnerModalProps {

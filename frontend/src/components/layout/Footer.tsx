@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldCheck, Mail, Phone, MapPin, ArrowUpRight } from 'lucide-react';
-import { LuckpropsLogo } from './LuckpropsLogo';
+import { LuckpropsLogo } from '../ui/LuckpropsLogo';
 
 interface FooterProps {
   navigate: (path: string) => void;
