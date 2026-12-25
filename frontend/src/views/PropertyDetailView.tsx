@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Property } from '../types';
-import { PropertyGallery } from '../components/PropertyGallery';
-import { ContactOwnerModal } from '../components/ContactOwnerModal';
-import { ScheduleVisitModal } from '../components/ScheduleVisitModal';
+import { PropertyGallery } from '../components/property/PropertyGallery';
+import { ContactOwnerModal } from '../components/modals/ContactOwnerModal';
+import { ScheduleVisitModal } from '../components/modals/ScheduleVisitModal';
 import { isPropertyFavorite, toggleFavoriteId } from '../utils/favoriteHelper';
 import { useToast } from '../context/ToastContext';
 import { getAmenityById } from '../data/amenities';

@@ -7,7 +7,7 @@ import {
   getAllProperties 
 } from '../data/db';
 import { useAuth } from '../context/AuthContext';
-import { PropertyCard } from '../components/PropertyCard';
+import { PropertyCard } from '../components/property/PropertyCard';
 import { 
   Heart, 
   Calendar, 

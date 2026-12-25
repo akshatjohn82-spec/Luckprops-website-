@@ -5,11 +5,11 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { CompareProvider } from './context/CompareContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { Navbar } from './components/Navbar';
-import { Footer } from './components/Footer';
-import { AuthModal } from './components/AuthModal';
-import { CompareFloatingBar } from './components/CompareFloatingBar';
-import { PropertyComparisonModal } from './components/PropertyComparisonModal';
+import { Navbar } from './components/layout/Navbar';
+import { Footer } from './components/layout/Footer';
+import { AuthModal } from './components/modals/AuthModal';
+import { CompareFloatingBar } from './components/property/CompareFloatingBar';
+import { PropertyComparisonModal } from './components/modals/PropertyComparisonModal';
 
 import { HomeView } from './views/HomeView';
 import { PropertiesView } from './views/PropertiesView';

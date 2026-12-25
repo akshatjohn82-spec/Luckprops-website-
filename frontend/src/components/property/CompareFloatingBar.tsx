@@ -1,5 +1,5 @@
 import React from 'react';
-import { useCompare } from '../context/CompareContext';
+import { useCompare } from '../../context/CompareContext';
 import { Scale, X, ArrowRight, Trash2 } from 'lucide-react';
 
 export const CompareFloatingBar: React.FC = () => {

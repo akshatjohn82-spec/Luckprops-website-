@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { MASTER_AMENITIES } from '../data/amenities';
 import { getAllCities, getLocalitiesForCity } from '../data/locations';
-import { PropertyCard } from '../components/PropertyCard';
+import { PropertyCard } from '../components/property/PropertyCard';
 import { 
   Building2, 
   MapPin, 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { PropertyImage } from '../types';
+import { PropertyImage } from '../../types';
 import { ChevronLeft, ChevronRight, Maximize2, X, Image as ImageIcon } from 'lucide-react';
 
 interface PropertyGalleryProps {

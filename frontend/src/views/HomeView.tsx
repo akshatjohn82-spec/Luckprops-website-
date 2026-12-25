@@ -1,7 +1,7 @@
 import React from 'react';
 import { Property, PropertyType } from '../types';
-import { SearchBar } from '../components/SearchBar';
-import { PropertyGrid } from '../components/PropertyGrid';
+import { SearchBar } from '../components/search/SearchBar';
+import { PropertyGrid } from '../components/property/PropertyGrid';
 import { getAllCities } from '../data/locations';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';

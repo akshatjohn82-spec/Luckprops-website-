@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import logoBadgeImg from '../assets/images/luckprops_logo_badge_1790529497712.jpg';
+import logoBadgeImg from '../../assets/images/luckprops_logo.jpg';
 
 const FALLBACK_LOGO_SRC = '/assets/luckprops_logo.jpg';
 
